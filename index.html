@@ -997,7 +997,7 @@
                     </div>
                     <label style="display:flex; align-items:center; gap:6px; font-size:0.78rem; color:#666; margin-top:0.6rem; cursor:pointer;">
                         <input type="checkbox" id="ganttReemplazar" style="width:16px; height:16px; flex-shrink:0;">
-                        Reemplazar carta Gantt existente de este proyecto (borra las actividades con fecha que ya tenía, antes de importar las nuevas)
+                        Reemplazar desde hoy en adelante (lo anterior a hoy y lo ya hecho se conserva tal cual)
                     </label>
                 </div>
 
@@ -3729,28 +3729,34 @@
             }
             if (!proyecto.fechaLimite && payload.proyecto.fechaLimite) proyecto.fechaLimite = payload.proyecto.fechaLimite;
 
-            let creadas = 0, actualizadas = 0, eliminadasPrevias = 0;
+            let creadas = 0, actualizadas = 0, eliminadasPrevias = 0, conservadasPasado = 0;
             const reemplazar = document.getElementById('ganttReemplazar')?.checked;
-            const claveBase = a => (a.area || '') + '|' + a.nombre;
-            // Al reemplazar se conserva lo que ya hiciste: cada actividad nueva hereda el avance
-            // y las notas de la actividad anterior con la misma área y nombre (en orden de fecha).
-            const previasPorClave = {};
+            // "Reemplazar" cambia solo de HOY en adelante: lo anterior a hoy y todo lo ya hecho se conserva tal cual.
+            const corte = hoyLocal();
+            const diaDe = f => String(f).split('T')[0];
+            const claveDia = a => (a.area || '') + '|' + a.nombre + '|' + diaDe(a.fecha);
+            const notasPorClave = {};
             if (reemplazar) {
-                const aBorrar = appData.actividades.filter(a => a.proyectoId === proyecto.id && a.fecha);
+                const delProyecto = appData.actividades.filter(a => a.proyectoId === proyecto.id && a.fecha);
+                const aBorrar = delProyecto.filter(a => diaDe(a.fecha) >= corte && !a.completada);
+                conservadasPasado = delProyecto.length - aBorrar.length;
                 eliminadasPrevias = aBorrar.length;
-                aBorrar.slice().sort((x, y) => new Date(x.fecha) - new Date(y.fecha)).forEach(a => {
-                    (previasPorClave[claveBase(a)] = previasPorClave[claveBase(a)] || []).push(a);
-                });
+                aBorrar.forEach(a => { notasPorClave[claveDia(a)] = a; });
                 const idsBorrar = new Set(aBorrar.map(a => a.id));
                 appData.actividades = appData.actividades.filter(a => !idsBorrar.has(a.id));
             }
-            const CAMPOS_PROPIOS = ['completada', 'fechaCompletada', 'completadaTarde', 'diasAtraso', 'limitacion', 'necesito', 'creencia', 'subtareas', 'ritualId', 'color', 'prioridad', 'tipo'];
-            const items = payload.actividades.map((item, i) => ({ item, i })).filter(x => x.item && x.item.nombre && x.item.fecha);
-            const heredado = new Map();
-            items.slice().sort((x, y) => new Date(x.item.fecha) - new Date(y.item.fecha)).forEach(x => {
-                const cola = previasPorClave[claveBase(x.item)];
-                if (cola && cola.length) heredado.set(x.i, cola.shift());
-            });
+            const CAMPOS_PROPIOS = ['limitacion', 'necesito', 'creencia', 'subtareas', 'ritualId', 'color', 'prioridad', 'tipo'];
+            let items = payload.actividades.map((item, i) => ({ item, i })).filter(x => x.item && x.item.nombre && x.item.fecha);
+            if (reemplazar) {
+                // Del archivo solo entra lo de hoy en adelante, y nunca se duplica algo que ya está hecho
+                const hechasYa = new Set(appData.actividades.filter(a => a.proyectoId === proyecto.id && a.fecha && a.completada).map(claveDia));
+                // Una actividad futura que ya hiciste (adelantada) no vuelve a aparecer aunque el archivo la cambie de día
+                const adelantadas = {};
+                appData.actividades.filter(a => a.proyectoId === proyecto.id && a.fecha && a.completada && diaDe(a.fecha) >= corte)
+                    .forEach(a => { const k = (a.area || '') + '|' + a.nombre; adelantadas[k] = (adelantadas[k] || 0) + 1; });
+                items = items.filter(x => diaDe(x.item.fecha) >= corte && !hechasYa.has(claveDia(x.item)));
+                items = items.filter(x => { const k = (x.item.area || '') + '|' + x.item.nombre; if (adelantadas[k] > 0 && !hechasYa.has(claveDia(x.item))) { adelantadas[k]--; return false; } return true; });
+            }
             let siguienteId = appData.actividades.reduce((m, a) => Math.max(m, Number(a.id) || 0), Date.now()) + 1;
             let conservadas = 0;
             items.forEach(({ item, i }) => {
@@ -3762,6 +3768,7 @@
                         proyectoId: proyecto.id, area: item.area || '', nombre: item.nombre,
                         fecha: item.fecha, duracion: item.duracion, unidad: item.unidad || 'min', ganttKey
                     });
+                    if (item.completada && !existente.completada) { existente.completada = true; existente.fechaCompletada = new Date().toISOString(); }
                     actualizadas++;
                     return;
                 }
@@ -3786,11 +3793,14 @@
                     subtareas: [],
                     ganttKey
                 };
-                const previa = heredado.get(i);
+                const previa = reemplazar ? notasPorClave[claveDia(item)] : null;
                 if (previa) {
+                    // Misma actividad y mismo día: se conservan tus notas
                     CAMPOS_PROPIOS.forEach(k => { if (previa[k] !== undefined) nueva[k] = previa[k]; });
                     conservadas++;
                 }
+                // Si el archivo viene con avance (descargado del panel de la mentoría), se respeta
+                if (item.completada && !nueva.completada) { nueva.completada = true; nueva.fechaCompletada = new Date().toISOString(); nueva.completadaTarde = false; nueva.diasAtraso = 0; }
                 appData.actividades.push(nueva);
                 creadas++;
             });
@@ -3821,11 +3831,14 @@
                 if (Array.isArray(payload.dias)) {
                     payload.dias.forEach(d => {
                         if (!d || !d.fecha) return;
+                        if (reemplazar && d.fecha < corte) return; // los días pasados no se tocan
                         const dia = plan.dias[d.fecha] || (plan.dias[d.fecha] = {});
                         // Solo lo planificado; lo que tú registraste en el cierre del día no se toca
                         dia.resultado = d.resultado || '';
                         dia.nota = d.nota || '';
                         if (d.noHacer) dia.noHacer = listaG(d.noHacer); else delete dia.noHacer;
+                        // Cierre del día que venga en el archivo: solo llena lo que aquí esté vacío
+                        ['estado', 'avance', 'costo', 'descubri', 'necesito'].forEach(k => { if (d[k] && !dia[k]) dia[k] = d[k]; });
                     });
                 }
             }
@@ -3860,9 +3873,9 @@
             if (selGantt) selGantt.value = proyecto.id;
             if (etapasImportadas) cambiarSubvistaGantt('mapa'); else renderizarGantt();
             resultado.style.color = 'var(--green)';
-            const extra = (etapasImportadas ? ` Mapa del proyecto: ${etapasImportadas} etapas.` : '') + (conservadas ? ` Se conservó el avance de ${conservadas}.` : '');
-            resultado.textContent = (eliminadasPrevias > 0
-                ? `✓ Listo: se reemplazó la carta Gantt (${eliminadasPrevias} actividades anteriores), ${creadas} cargadas en "${proyecto.nombre}".`
+            const extra = (etapasImportadas ? ` Mapa del proyecto: ${etapasImportadas} etapas.` : '') + (conservadas && !reemplazar ? ` Se conservó el avance de ${conservadas}.` : '');
+            resultado.textContent = (reemplazar
+                ? `✓ Listo: se actualizó "${proyecto.nombre}" desde hoy en adelante (${creadas} actividades). Se conservaron ${conservadasPasado} actividades anteriores a hoy o ya hechas.`
                 : `✓ Listo: ${creadas} actividades nuevas, ${actualizadas} actualizadas en "${proyecto.nombre}".`) + extra;
             llenarDestinoGantt(proyecto.id);
             const chkReemplazar = document.getElementById('ganttReemplazar');
