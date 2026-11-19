@@ -1,4 +1,4 @@
-const CACHE = 'gestor-ser-v19';
+const CACHE = 'gestor-ser-v21';
 const ARCHIVOS = [
   '/GestorSER/',
   '/GestorSER/index.html',
