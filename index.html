@@ -15,7 +15,6 @@
     <style>
         * { margin: 0; padding: 0; box-sizing: border-box; }
         
-        .view.active { padding-bottom: 90px; }
         :root {
             --purple: #4B168E;
             --gold: #D4AC00;
@@ -785,8 +784,6 @@
 
     <div class="nav-tabs">
         <button class="nav-tab active" onclick="mostrarVista('dashboard')">📊 Dashboard</button>
-        <button class="nav-tab" onclick="mostrarVista('ideas')">💡 Ideas<span id="ideasInsignia" style="pointer-events:none;"></span></button>
-        <button class="nav-tab" onclick="mostrarVista('metas')">🏔️ Metas</button>
         <button class="nav-tab" onclick="mostrarVista('proyectos')">🎯 Proyectos</button>
         <button class="nav-tab" onclick="mostrarVista('todasActividades')">📋 Actividades</button>
         <button class="nav-tab" onclick="mostrarVista('agenda')">📅 Agenda</button>
@@ -803,7 +800,6 @@
     <div class="content">
         <!-- DASHBOARD -->
         <div id="dashboard" class="view active">
-            <div id="metasAvisoDashboard"></div>
             <div class="stats-grid" id="statsGrid"></div>
             
             <div class="card">
@@ -839,30 +835,6 @@
         </div>
 
         <!-- PROYECTOS -->
-
-        <!-- IDEAS (vaciar la mente) -->
-        <div id="ideas" class="view">
-            <div class="card">
-                <div style="display:flex; gap:0.5rem; flex-wrap:wrap; margin-bottom:0.9rem;">
-                    <button class="btn btn-primary" style="flex:1; min-width:140px;" onclick="abrirCapturaIdea()">💡 Anotar</button>
-                    <button class="btn btn-secondary" style="flex:1; min-width:140px;" onclick="abrirPegarLista()">📋 Pegar lista</button>
-                </div>
-                <div id="ideasFiltros" style="display:flex; gap:0.4rem; flex-wrap:wrap; margin-bottom:0.75rem;"></div>
-                <input type="text" class="form-input" id="ideasBuscar" placeholder="Buscar..." oninput="renderizarIdeas()" style="margin-bottom:0.75rem;">
-                <div id="ideasContenido"></div>
-            </div>
-        </div>
-
-        <!-- METAS (brújula) -->
-        <div id="metas" class="view">
-            <div class="card">
-                <h2 class="card-title">🏔️ Mis metas</h2>
-                <p style="font-size:0.85rem; color:#666; margin-bottom:0.8rem;">Cada meta es una brújula: conecta los proyectos, pendientes, hábitos y tareas que la empujan, vengan del negocio que vengan.</p>
-                <button class="btn btn-primary" style="width:100%; margin-bottom:1rem;" onclick="abrirModalMeta()">+ Nueva meta</button>
-                <div id="metasContenido"></div>
-            </div>
-        </div>
-
         <div id="proyectos" class="view">
             <div class="card">
                 <h2 class="card-title">Mis Proyectos</h2>
@@ -1025,7 +997,7 @@
                     </div>
                     <label style="display:flex; align-items:center; gap:6px; font-size:0.78rem; color:#666; margin-top:0.6rem; cursor:pointer;">
                         <input type="checkbox" id="ganttReemplazar" style="width:16px; height:16px; flex-shrink:0;">
-                        Reemplazar desde hoy en adelante (lo anterior a hoy y lo ya hecho se conserva tal cual)
+                        Reemplazar carta Gantt existente de este proyecto (borra las actividades con fecha que ya tenía, antes de importar las nuevas)
                     </label>
                 </div>
 
@@ -1130,7 +1102,6 @@
                 <div id="vistaHabitoLista">
                     <button class="btn btn-primary" onclick="abrirModalHabito()" style="margin-bottom:1rem;">+ Nuevo Hábito</button>
                     <div id="listaHabitos"></div>
-                    <div id="listaTareasRep"></div>
                 </div>
                 <div id="vistaHabitoDashboard" style="display:none;">
                     <div class="stats-grid" id="habitosDashStats"></div>
@@ -1361,6 +1332,11 @@
                     <label class="form-label">Nombre *</label>
                     <input type="text" class="form-input" id="proyectoNombre" required>
                 </div>
+                <div class="form-group">
+                    <label class="form-label">Es parte de (opcional)</label>
+                    <select class="form-select" id="proyectoPadre"></select>
+                    <small style="color:#888;">Elige un proyecto si este es un subproyecto suyo. Déjalo en "Ninguno" si es un proyecto principal.</small>
+                </div>
 
                 <div class="smart-section">
                     <h3 style="color: var(--purple); margin-bottom: 1rem;">SMART</h3>
@@ -1396,7 +1372,6 @@
                     <input type="date" class="form-input" id="proyectoFecha" required>
                 </div>
 
-                <div id="proyectoMetasSel"></div>
                 <button type="submit" class="btn btn-primary">Guardar</button>
             </form>
         </div>
@@ -1518,7 +1493,6 @@
                 </div>
 
                 <div id="actividadError" style="display:none; background:#ffebee; border:1px solid #ef9a9a; border-radius:8px; padding:0.75rem; margin-bottom:0.75rem; color:#c62828; font-size:0.88rem; line-height:1.5;"></div>
-                <div id="actividadMetasSel"></div>
                 <button type="submit" class="btn btn-primary">Guardar</button>
                 <button type="button" class="btn btn-delete" id="btnEliminarActividadModal" style="display:none; margin-left:0.5rem;" onclick="eliminarActividadDesdeModal()">🗑️ Eliminar</button>
             </form>
@@ -1534,14 +1508,6 @@
             </div>
             <form id="formHabito" onsubmit="guardarHabito(event)">
                 <input type="hidden" id="habitoId">
-                <div class="form-group" style="background:var(--lavender-light); border-radius:10px; padding:0.7rem 0.8rem;">
-                    <label class="form-label">¿Es un hábito o una tarea repetitiva?</label>
-                    <div style="display:flex; gap:1rem; flex-wrap:wrap;">
-                        <label style="display:flex; align-items:center; gap:0.4rem; cursor:pointer;"><input type="radio" name="habitoClase" value="habito" checked onchange="actualizarClaseHabito()"> ⚡ Hábito</label>
-                        <label style="display:flex; align-items:center; gap:0.4rem; cursor:pointer;"><input type="radio" name="habitoClase" value="tarea" onchange="actualizarClaseHabito()"> 🔁 Tarea repetitiva</label>
-                    </div>
-                    <small id="ayudaClaseHabito" style="color:#666; display:block; margin-top:0.35rem;"></small>
-                </div>
                 <div class="form-group">
                     <label class="form-label">Nombre *</label>
                     <input type="text" class="form-input" id="habitoNombre" required>
@@ -1549,7 +1515,7 @@
 
                 <div class="form-group">
                     <label class="form-label">Frecuencia *</label>
-                    <select class="form-select" id="habitoFrecuencia" onchange="actualizarDiasSemana(); actualizarClaseHabito()" required>
+                    <select class="form-select" id="habitoFrecuencia" onchange="actualizarDiasSemana()" required>
                         <option value="diaria">Diaria</option>
                         <option value="semanal">Semanal</option>
                         <option value="mensual">Mensual</option>
@@ -1652,14 +1618,6 @@
                     </select>
                 </div>
 
-                <div class="form-group" id="grupoPeriodoTarea" style="display:none;">
-                    <label class="form-label">¿Qué mes lleva en el nombre?</label>
-                    <select class="form-select" id="habitoPeriodoAnterior">
-                        <option value="0">El mes en curso (ej: en noviembre → "noviembre")</option>
-                        <option value="1">El mes anterior (ej: en noviembre → "octubre")</option>
-                    </select>
-                </div>
-                <div id="habitoMetasSel"></div>
                 <button type="submit" class="btn btn-primary">Guardar</button>
             </form>
         </div>
@@ -1801,166 +1759,6 @@
     </div>
 
     <!-- Modal Ver Ritual -->
-
-    <!-- BOTÓN FLOTANTE: anotar desde cualquier parte -->
-    <button id="btnFlotanteIdea" onclick="abrirCapturaIdea()" title="Anotar" aria-label="Anotar"
-        style="position:fixed; right:16px; bottom:18px; z-index:950; width:56px; height:56px; border-radius:50%; border:none; background:var(--purple); color:#fff; font-size:1.6rem; box-shadow:0 4px 14px rgba(75,22,142,0.4); cursor:pointer;">💡</button>
-    <div id="toastSER" style="display:none; position:fixed; left:50%; bottom:86px; transform:translateX(-50%); z-index:3200; background:#2D2D2D; color:#fff; padding:0.6rem 1rem; border-radius:20px; font-size:0.88rem; max-width:90%; text-align:center;"></div>
-
-    <!-- MODAL: anotar -->
-    <div id="modalIdea" class="modal">
-        <div class="modal-content">
-            <div class="modal-header">
-                <h2 class="modal-title" id="tituloModalIdea">💡 Anotar</h2>
-                <button class="close-btn" onclick="cerrarModalSimple('modalIdea')">&times;</button>
-            </div>
-            <input type="hidden" id="ideaEditId">
-            <p style="font-size:0.85rem; color:#888; margin-bottom:0.5rem;">Suelta lo que tengas en la mente. Después decides qué es.</p>
-            <div class="form-group">
-                <textarea class="form-textarea" id="ideaTexto" rows="3" placeholder="Escribe lo que se te ocurrió..."></textarea>
-            </div>
-            <div id="ideaAviso" style="display:none; color:#2E7D32; font-size:0.85rem; margin-bottom:0.6rem;"></div>
-            <div style="display:flex; gap:0.5rem; flex-wrap:wrap;">
-                <button type="button" class="btn btn-primary" id="btnIdeaOtra" style="flex:1;" onclick="guardarIdea(true)">Guardar y anotar otra</button>
-                <button type="button" class="btn btn-secondary" id="btnIdeaGuardar" style="flex:1;" onclick="guardarIdea(false)">Guardar</button>
-            </div>
-        </div>
-    </div>
-
-    <!-- MODAL: pegar lista -->
-    <div id="modalPegarLista" class="modal">
-        <div class="modal-content">
-            <div class="modal-header">
-                <h2 class="modal-title">📋 Pegar lista</h2>
-                <button class="close-btn" onclick="cerrarModalSimple('modalPegarLista')">&times;</button>
-            </div>
-            <p style="font-size:0.85rem; color:#666; margin-bottom:0.6rem;">Cada línea será una cosa distinta en tu bandeja. Suelta todo; después lo ordenas con calma.</p>
-            <div class="form-group">
-                <textarea class="form-textarea" id="pegarListaTexto" rows="10" placeholder="Video de mi rutina de poder&#10;Llamar al contador&#10;Pagar deudas"></textarea>
-            </div>
-            <button type="button" class="btn btn-primary" style="width:100%;" onclick="guardarPegarLista()">Guardar en la bandeja</button>
-        </div>
-    </div>
-
-    <!-- MODAL: pendiente -->
-    <div id="modalPendiente" class="modal">
-        <div class="modal-content">
-            <div class="modal-header">
-                <h2 class="modal-title">📌 Pendiente</h2>
-                <button class="close-btn" onclick="cerrarModalSimple('modalPendiente')">&times;</button>
-            </div>
-            <div class="form-group">
-                <label class="form-label">¿Qué hay que hacer?</label>
-                <input type="text" class="form-input" id="pendNombre" placeholder="Ordenar la bodega">
-            </div>
-            <div class="form-group">
-                <label class="form-label">¿Cuánto tiempo toma?</label>
-                <div style="display:flex; gap:0.4rem;">
-                    <input type="number" class="form-input" id="pendTiempo" min="1" step="1" value="30" oninput="revisarTiempoPendiente()" style="flex:1;">
-                    <select class="form-select" id="pendUnidad" onchange="revisarTiempoPendiente()" style="width:90px;"><option value="min">min</option><option value="h">h</option></select>
-                </div>
-                <div id="pendSugerir" style="display:none; background:#FFF8E1; border-radius:8px; padding:0.55rem 0.7rem; margin-top:0.5rem; font-size:0.85rem; color:#8D6E00;">
-                    Dura más de 30 min. ¿Quieres partirlo en pasos?
-                    <div style="display:flex; gap:0.4rem; margin-top:0.4rem;">
-                        <button type="button" class="btn btn-secondary btn-small" onclick="activarPartes(true)">✂️ Sí, partirlo</button>
-                        <button type="button" class="btn btn-secondary btn-small" onclick="document.getElementById('pendSugerir').style.display='none'">No, es un solo bloque</button>
-                    </div>
-                </div>
-            </div>
-            <div id="pendPartesGrupo" style="display:none;" class="form-group">
-                <label class="form-label">Pasos <span style="font-weight:400; color:#888; font-size:0.85rem;">(ponle nombre a cada uno, o déjalos como "parte 1, 2...")</span></label>
-                <div id="pendPartes"></div>
-                <div style="display:flex; gap:0.4rem;">
-                    <button type="button" class="btn btn-secondary btn-small" onclick="agregarParte()">+ Otro paso</button>
-                    <button type="button" class="btn btn-secondary btn-small" onclick="activarPartes(false)">Dejarlo como un solo bloque</button>
-                </div>
-            </div>
-            <div class="form-group">
-                <label class="form-label">Proyecto <span style="font-weight:400; color:#888; font-size:0.85rem;">(opcional)</span></label>
-                <select class="form-select" id="pendProyecto"></select>
-            </div>
-            <div id="pendMetas"></div>
-            <p style="font-size:0.8rem; color:#888; margin-bottom:0.6rem;">Queda en "Por agendar". Desde ahí lo llevas a tu día cuando quieras.</p>
-            <button type="button" class="btn btn-primary" style="width:100%;" onclick="guardarPendiente()">Guardar pendiente</button>
-        </div>
-    </div>
-
-    <!-- MODAL: proyecto o sistema -->
-    <div id="modalProyIdea" class="modal">
-        <div class="modal-content">
-            <div class="modal-header">
-                <h2 class="modal-title">🛠️ Proyecto o sistema</h2>
-                <button class="close-btn" onclick="cerrarModalSimple('modalProyIdea')">&times;</button>
-            </div>
-            <div class="form-group">
-                <label class="form-label">¿Dónde lo armo?</label>
-                <select class="form-select" id="piDestino" onchange="cambiarDestinoProyIdea()"></select>
-            </div>
-            <div class="form-group" id="piNombreGrupo">
-                <label class="form-label">Nombre del proyecto</label>
-                <input type="text" class="form-input" id="piNombre">
-            </div>
-            <div class="form-group">
-                <label class="form-label">Etapas y acciones</label>
-                <p style="font-size:0.8rem; color:#888; margin:0 0 0.5rem;">Cada etapa tiene sus acciones específicas. Las acciones quedan en "Por agendar" y la etapa aparece en tu Carta Gantt.</p>
-                <div id="piEtapas"></div>
-                <button type="button" class="btn btn-secondary btn-small" onclick="agregarEtapaPI()">+ Otra etapa</button>
-            </div>
-            <div id="piMetas"></div>
-            <div id="piError" style="display:none; background:#ffebee; color:#c62828; border-radius:8px; padding:0.6rem 0.8rem; font-size:0.85rem; margin-bottom:0.6rem;"></div>
-            <button type="button" class="btn btn-primary" style="width:100%;" onclick="guardarProyIdea()">Crear proyecto</button>
-        </div>
-    </div>
-
-    <!-- MODAL: meta -->
-    <div id="modalMeta" class="modal">
-        <div class="modal-content">
-            <div class="modal-header">
-                <h2 class="modal-title" id="tituloModalMeta">🏔️ Meta</h2>
-                <button class="close-btn" onclick="cerrarModalSimple('modalMeta')">&times;</button>
-            </div>
-            <input type="hidden" id="metaId">
-            <div class="form-group">
-                <label class="form-label">Mi meta</label>
-                <input type="text" class="form-input" id="metaNombre" placeholder="Pagar mis deudas">
-            </div>
-            <div class="form-group">
-                <label class="form-label">¿Cómo la mido?</label>
-                <input type="text" class="form-input" id="metaMedida" placeholder="Deuda total">
-            </div>
-            <div style="display:flex; gap:0.5rem;">
-                <div class="form-group" style="flex:1;"><label class="form-label">Hoy estoy en</label><input type="number" class="form-input" id="metaInicial" placeholder="5000000"></div>
-                <div class="form-group" style="flex:1;"><label class="form-label">Quiero llegar a</label><input type="number" class="form-input" id="metaObjetivo" placeholder="0"></div>
-            </div>
-            <div style="display:flex; gap:0.5rem;">
-                <div class="form-group" style="flex:1;"><label class="form-label">Unidad</label><input type="text" class="form-input" id="metaUnidad" placeholder="$, kg, km..."></div>
-                <div class="form-group" style="flex:1;"><label class="form-label">Para cuándo <span style="font-weight:400; color:#888; font-size:0.8rem;">(opcional)</span></label><input type="date" class="form-input" id="metaFecha"></div>
-            </div>
-            <p style="font-size:0.8rem; color:#888; margin-bottom:0.6rem;">Los números son opcionales. Si los pones, verás tu avance.</p>
-            <button type="button" class="btn btn-primary" style="width:100%;" onclick="guardarMeta()">Guardar meta</button>
-        </div>
-    </div>
-
-    <!-- MODAL: nota → tarjeta -->
-    <div id="modalNotaTarjeta" class="modal">
-        <div class="modal-content">
-            <div class="modal-header">
-                <h2 class="modal-title">📝 Guardar como nota</h2>
-                <button class="close-btn" onclick="cerrarModalSimple('modalNotaTarjeta')">&times;</button>
-            </div>
-            <div id="ntTexto" style="background:var(--lavender-light); border-radius:10px; padding:0.7rem 0.9rem; color:var(--purple); margin-bottom:1rem;"></div>
-            <div class="form-group">
-                <label class="form-label">¿En qué tarjeta va?</label>
-                <select class="form-select" id="ntTarjeta" onchange="document.getElementById('ntNuevaGrupo').style.display=this.value==='nueva'?'block':'none'"></select>
-            </div>
-            <div class="form-group" id="ntNuevaGrupo" style="display:none;">
-                <label class="form-label">Nombre de la tarjeta nueva</label>
-                <input type="text" class="form-input" id="ntNueva" placeholder="Ideas de contenido">
-            </div>
-            <button type="button" class="btn btn-primary" style="width:100%;" onclick="guardarNotaTarjeta()">Guardar nota</button>
-        </div>
-    </div>
-
     <div id="avisoRespaldo" style="display:none; position:fixed; left:12px; right:12px; bottom:12px; z-index:900; max-width:460px; margin:0 auto; background:#fff; border:2px solid var(--purple); border-radius:14px; padding:0.9rem 1rem; box-shadow:0 6px 24px rgba(0,0,0,0.25);">
         <div id="avisoRespaldoTxt" style="font-size:0.88rem; color:#333; margin-bottom:0.6rem;"></div>
         <div style="display:flex; gap:0.4rem; flex-wrap:wrap;">
@@ -2279,7 +2077,7 @@
             const selProyecto = document.getElementById('habitoProyecto');
             if (selProyecto) {
                 selProyecto.innerHTML = '<option value="">Sin proyecto</option>' +
-                    appData.proyectos.map(p => `<option value="${p.id}">${p.nombre}</option>`).join('');
+                    opcionesProyectos();
             }
             const selRitual = document.getElementById('habitoRitual');
             if (selRitual) {
@@ -2300,8 +2098,6 @@
             event.target.classList.add('active');
 
             if (vista === 'dashboard') renderizarDashboard();
-            if (vista === 'ideas') renderizarIdeas();
-            if (vista === 'metas') renderizarMetas();
             if (vista === 'proyectos') renderizarProyectos();
             if (vista === 'todasActividades') renderizarTodasActividades();
             if (vista === 'agenda') renderizarAgenda();
@@ -2327,7 +2123,59 @@
             document.querySelectorAll('input[type="hidden"]').forEach(i => i.value = '');
         }
         
-        function abrirModalProyecto(id = null) {
+        // ===== SUBPROYECTOS =====
+        function proyectosOrdenados() {
+            const lista = appData.proyectos || [];
+            const ids = new Set(lista.map(p => p.id));
+            const hijosDe = {};
+            lista.forEach(p => {
+                const padre = (p.padreId && ids.has(p.padreId) && p.padreId !== p.id) ? p.padreId : 0;
+                (hijosDe[padre] = hijosDe[padre] || []).push(p);
+            });
+            const res = [], vistos = new Set();
+            const recorrer = (padre, nivel) => {
+                (hijosDe[padre] || []).forEach(p => {
+                    if (vistos.has(p.id)) return;
+                    vistos.add(p.id);
+                    res.push({ p, nivel });
+                    recorrer(p.id, nivel + 1);
+                });
+            };
+            recorrer(0, 0);
+            lista.forEach(p => { if (!vistos.has(p.id)) res.push({ p, nivel: 0 }); }); // por si hay un ciclo
+            return res;
+        }
+        function descendientesProyecto(id) {
+            const out = new Set(), pend = [id];
+            while (pend.length) {
+                const x = pend.pop();
+                (appData.proyectos || []).forEach(p => { if (p.padreId === x && !out.has(p.id)) { out.add(p.id); pend.push(p.id); } });
+            }
+            return out;
+        }
+        function etiquetaProyecto(p) {
+            const nombre = String(p.nombre).replace(/</g, '&lt;');
+            const nivel = proyectosOrdenados().find(x => x.p.id === p.id)?.nivel || 0;
+            return nivel ? '\u00A0\u00A0'.repeat(nivel) + '↳ ' + nombre : nombre;
+        }
+        function opcionesProyectos() {
+            return proyectosOrdenados().map(x => `<option value="${x.p.id}">${x.nivel ? '\u00A0\u00A0'.repeat(x.nivel) + '↳ ' : ''}${String(x.p.nombre).replace(/</g, '&lt;')}</option>`).join('');
+        }
+        function actualizarSelectPadre(idActual, padreSel) {
+            const sel = document.getElementById('proyectoPadre');
+            if (!sel) return;
+            const excluir = new Set();
+            if (idActual) { excluir.add(idActual); descendientesProyecto(idActual).forEach(i => excluir.add(i)); }
+            sel.innerHTML = '<option value="">Ninguno (proyecto principal)</option>' +
+                proyectosOrdenados().filter(x => !excluir.has(x.p.id)).map(x => `<option value="${x.p.id}">${x.nivel ? '\u00A0\u00A0'.repeat(x.nivel) + '↳ ' : ''}${String(x.p.nombre).replace(/</g, '&lt;')}</option>`).join('');
+            sel.value = padreSel ? String(padreSel) : '';
+        }
+        function nuevoSubproyecto(padreId) {
+            abrirModalProyecto(null, padreId);
+        }
+
+        function abrirModalProyecto(id = null, padreInicial = null) {
+            actualizarSelectPadre(id, id ? (appData.proyectos.find(pr => pr.id === id) || {}).padreId : padreInicial);
             if (id) {
                 const p = appData.proyectos.find(pr => pr.id === id);
                 document.getElementById('proyectoId').value = p.id;
@@ -2342,7 +2190,6 @@
             } else {
                 document.getElementById('tituloModalProyecto').textContent = 'Nuevo Proyecto';
             }
-            htmlSelectorMetas('proyectoMetasSel', id ? ((appData.proyectos.find(p => p.id === id) || {}).metaIds || []) : []);
             abrirModal('modalProyecto');
         }
         
@@ -2389,14 +2236,13 @@
                 const bEl = document.getElementById('btnEliminarActividadModal'); if (bEl) bEl.style.display = 'none';
             }
             actualizarAreasSugeridas();
-            htmlSelectorMetas('actividadMetasSel', id ? ((appData.actividades.find(a => a.id === id) || {}).metaIds || []) : []);
             abrirModal('modalActividad');
         }
         
         function abrirModalHabito(id = null) {
             actualizarSelectsHabito();
             if (id) {
-                const h = appData.habitos.find(h => h.id === id) || tareasRepLista().find(t => t.id === id);
+                const h = appData.habitos.find(h => h.id === id);
                 document.getElementById('habitoId').value = h.id;
                 document.getElementById('habitoNombre').value = h.nombre;
                 document.getElementById('habitoFrecuencia').value = h.frecuencia;
@@ -2420,18 +2266,10 @@
                         document.getElementById(dId).checked = h.diasSemana.includes(parseInt(document.getElementById(dId).value));
                     });
                 }
-                document.getElementById('tituloModalHabito').textContent = h.clase === 'tarea' ? 'Editar tarea repetitiva' : 'Editar Hábito';
+                document.getElementById('tituloModalHabito').textContent = 'Editar Hábito';
             } else {
                 document.getElementById('tituloModalHabito').textContent = 'Nuevo Hábito';
                 actualizarModoHabito();
-            }
-            {
-                const hx = id ? (appData.habitos.find(h => h.id === id) || tareasRepLista().find(t => t.id === id)) : null;
-                const clase = hx && hx.clase === 'tarea' ? 'tarea' : 'habito';
-                const rc = document.querySelector(`input[name="habitoClase"][value="${clase}"]`); if (rc) rc.checked = true;
-                document.getElementById('habitoPeriodoAnterior').value = hx && hx.periodoAnterior ? '1' : '0';
-                htmlSelectorMetas('habitoMetasSel', hx ? (hx.metaIds || []) : []);
-                actualizarClaseHabito();
             }
             abrirModal('modalHabito');
         }
@@ -2663,10 +2501,13 @@
             const p = appData.proyectos.find(p => p.id === id);
             if (!p) return;
             const tieneActividades = appData.actividades.some(a => a.proyectoId === id);
-            const msg = tieneActividades
+            const hijos = appData.proyectos.filter(h => h.padreId === id);
+            let msg = tieneActividades
                 ? `¿Eliminar el proyecto "${p.nombre}"? También se eliminarán todas sus actividades.`
                 : `¿Eliminar el proyecto "${p.nombre}"?`;
+            if (hijos.length) msg += `\n\nSus ${hijos.length} subproyecto(s) NO se eliminan: quedarán ${p.padreId ? 'dentro del proyecto de arriba' : 'como proyectos principales'}.`;
             if (!confirm(msg)) return;
+            hijos.forEach(h => { if (p.padreId) h.padreId = p.padreId; else delete h.padreId; });
             appData.proyectos = appData.proyectos.filter(p => p.id !== id);
             if (tieneActividades) appData.actividades = appData.actividades.filter(a => a.proyectoId !== id);
             if (appData.ganttPlan) delete appData.ganttPlan[id];
@@ -2741,12 +2582,14 @@
                 fechaLimite: document.getElementById('proyectoFecha').value,
                 creado: new Date().toISOString()
             };
+            const padreVal = parseInt(document.getElementById('proyectoPadre').value);
+            if (padreVal && padreVal !== proyecto.id && !descendientesProyecto(proyecto.id).has(padreVal)) proyecto.padreId = padreVal;
 
-            proyecto.metaIds = leerSelectorMetas('proyectoMetasSel');
             if (id) {
                 const index = appData.proyectos.findIndex(p => p.id === parseInt(id));
-                // Conserva lo que el formulario no muestra
-                appData.proyectos[index] = { ...appData.proyectos[index], ...proyecto, creado: appData.proyectos[index].creado || proyecto.creado };
+                const anterior = appData.proyectos[index] || {};
+                appData.proyectos[index] = Object.assign({}, anterior, proyecto);
+                if (!proyecto.padreId) delete appData.proyectos[index].padreId;
             } else {
                 appData.proyectos.push(proyecto);
             }
@@ -2767,21 +2610,26 @@
                 return;
             }
 
-            lista.innerHTML = appData.proyectos.map(p => {
+            lista.innerHTML = proyectosOrdenados().map(({p, nivel}) => {
+                const padre = p.padreId ? appData.proyectos.find(x => x.id === p.padreId) : null;
+                const nHijos = appData.proyectos.filter(x => x.padreId === p.id).length;
                 const actividades = appData.actividades.filter(a => a.proyectoId === p.id).sort((a,b) => new Date(a.fecha) - new Date(b.fecha));
                 const completadas = actividades.filter(a => a.completada);
                 const pendientes = actividades.filter(a => !a.completada);
                 
                 return `
-                    <div class="task-item">
-                        <div style="display: flex; justify-content: space-between; align-items: start;">
-                            <div style="flex: 1;">
+                    <div class="task-item" style="${nivel ? `margin-left:${Math.min(nivel,4) * 1.2}rem; border-left:4px solid var(--purple);` : ''}">
+                        <div style="display: flex; justify-content: space-between; align-items: start; gap:0.5rem; flex-wrap:wrap;">
+                            <div style="flex: 1; min-width:180px;">
+                                ${padre ? `<p style="font-size:0.75rem; color:#888; margin-bottom:0.2rem;">↳ Subproyecto de ${String(padre.nombre).replace(/</g,'&lt;')}</p>` : ''}
                                 <h3 style="color: var(--purple); margin-bottom: 0.5rem;">${p.nombre}</h3>
+                                ${nHijos ? `<p style="font-size:0.8rem; color:#888;">Contiene ${nHijos} subproyecto${nHijos>1?'s':''}</p>` : ''}
                                 <p style="font-size: 0.9rem; color: #666;">Límite: ${new Date(p.fechaLimite + 'T00:00:00').toLocaleDateString('es-CL')}</p>
                                 ${p.smart.especifica ? `<p style="margin-top: 0.5rem; font-size: 0.85rem;"><strong>E:</strong> ${p.smart.especifica}</p>` : ''}
                                 ${p.smart.medible ? `<p style="font-size: 0.85rem;"><strong>M:</strong> ${p.smart.medible}</p>` : ''}
                             </div>
-                            <div style="display:flex; gap:0.4rem;">
+                            <div style="display:flex; gap:0.4rem; flex-wrap:wrap;">
+                                <button class="btn btn-secondary btn-small" onclick="nuevoSubproyecto(${p.id})">+ Subproyecto</button>
                                 <button class="btn btn-edit btn-small" onclick="abrirModalProyecto(${p.id})">Editar</button>
                                 <button class="btn btn-delete btn-small" onclick="eliminarProyecto(${p.id})">Eliminar</button>
                             </div>
@@ -2811,14 +2659,14 @@
             const select = document.getElementById('actividadProyecto');
             if (!select) return;
             select.innerHTML = '<option value="">Sin proyecto</option>' +
-                appData.proyectos.map(p => `<option value="${p.id}">${p.nombre}</option>`).join('');
+                opcionesProyectos();
         }
 
         function actualizarFiltrosProyectos() {
             const select = document.getElementById('filtroProyecto');
             if (!select) return;
             select.innerHTML = '<option value="">Todos</option>' +
-                appData.proyectos.map(p => `<option value="${p.id}">${p.nombre}</option>`).join('');
+                opcionesProyectos();
         }
 
         // ACTIVIDADES
@@ -2888,7 +2736,6 @@
                 creado: id ? (appData.actividades.find(a => a.id === parseInt(id))?.creado || new Date().toISOString()) : new Date().toISOString()
             };
 
-            actividad.metaIds = leerSelectorMetas('actividadMetasSel');
             if (id) {
                 // Conserva lo que el formulario no muestra (clave de la carta Gantt, fechas de completado, etc.)
                 const existente = appData.actividades.find(a => a.id === parseInt(id));
@@ -3125,28 +2972,12 @@
                 proyectoId: proyectoVal ? parseInt(proyectoVal) : null,
                 ritualId: ritualVal ? parseInt(ritualVal) : null,
                 completados: idExistente ? (appData.habitos.find(h => h.id === parseInt(idExistente))?.completados || {}) : {},
-                creado: idExistente ? (appData.habitos.find(h => h.id === parseInt(idExistente))?.creado || tareasRepLista().find(t => t.id === parseInt(idExistente))?.creado || new Date().toISOString()) : new Date().toISOString()
+                creado: idExistente ? (appData.habitos.find(h => h.id === parseInt(idExistente))?.creado || new Date().toISOString()) : new Date().toISOString()
             };
-            habito.metaIds = leerSelectorMetas('habitoMetasSel');
-            const claseHabito = document.querySelector('input[name="habitoClase"]:checked')?.value || 'habito';
 
-            if (claseHabito === 'tarea') {
-                // Tarea repetitiva: vive aparte de los hábitos; si no se marca, queda pendiente
-                const previaT = tareasRepLista().find(t => t.id === habito.id);
-                const eraHabito = appData.habitos.some(h => h.id === habito.id);
-                habito.clase = 'tarea';
-                habito.modo = 'agendado';
-                habito.periodoAnterior = document.getElementById('habitoPeriodoAnterior').value === '1';
-                habito.periodosGenerados = previaT?.periodosGenerados || [];
-                habito.tareaDesde = previaT?.tareaDesde || (eraHabito ? inicioPeriodoActual(habito) : habito.fechaInicio);
-                appData.habitos = appData.habitos.filter(h => h.id !== habito.id);
-                const iT = tareasRepLista().findIndex(t => t.id === habito.id);
-                if (iT >= 0) appData.tareasRep[iT] = habito; else tareasRepLista().push(habito);
-                generarTareasRepetitivas();
-            } else if (idExistente) {
+            if (idExistente) {
                 const index = appData.habitos.findIndex(h => h.id === parseInt(idExistente));
                 if (index >= 0) appData.habitos[index] = habito;
-                else { appData.tareasRep = tareasRepLista().filter(t => t.id !== habito.id); appData.habitos.push(habito); }
             } else {
                 appData.habitos.push(habito);
             }
@@ -3158,7 +2989,6 @@
         }
 
         function renderizarHabitos() {
-            try { renderizarTareasRep(); } catch (e) {}
             const lista = document.getElementById('listaHabitos');
             if (!lista) return;
 
@@ -3968,34 +3798,28 @@
             }
             if (!proyecto.fechaLimite && payload.proyecto.fechaLimite) proyecto.fechaLimite = payload.proyecto.fechaLimite;
 
-            let creadas = 0, actualizadas = 0, eliminadasPrevias = 0, conservadasPasado = 0;
+            let creadas = 0, actualizadas = 0, eliminadasPrevias = 0;
             const reemplazar = document.getElementById('ganttReemplazar')?.checked;
-            // "Reemplazar" cambia solo de HOY en adelante: lo anterior a hoy y todo lo ya hecho se conserva tal cual.
-            const corte = hoyLocal();
-            const diaDe = f => String(f).split('T')[0];
-            const claveDia = a => (a.area || '') + '|' + a.nombre + '|' + diaDe(a.fecha);
-            const notasPorClave = {};
+            const claveBase = a => (a.area || '') + '|' + a.nombre;
+            // Al reemplazar se conserva lo que ya hiciste: cada actividad nueva hereda el avance
+            // y las notas de la actividad anterior con la misma área y nombre (en orden de fecha).
+            const previasPorClave = {};
             if (reemplazar) {
-                const delProyecto = appData.actividades.filter(a => a.proyectoId === proyecto.id && a.fecha);
-                const aBorrar = delProyecto.filter(a => diaDe(a.fecha) >= corte && !a.completada);
-                conservadasPasado = delProyecto.length - aBorrar.length;
+                const aBorrar = appData.actividades.filter(a => a.proyectoId === proyecto.id && a.fecha);
                 eliminadasPrevias = aBorrar.length;
-                aBorrar.forEach(a => { notasPorClave[claveDia(a)] = a; });
+                aBorrar.slice().sort((x, y) => new Date(x.fecha) - new Date(y.fecha)).forEach(a => {
+                    (previasPorClave[claveBase(a)] = previasPorClave[claveBase(a)] || []).push(a);
+                });
                 const idsBorrar = new Set(aBorrar.map(a => a.id));
                 appData.actividades = appData.actividades.filter(a => !idsBorrar.has(a.id));
             }
-            const CAMPOS_PROPIOS = ['limitacion', 'necesito', 'creencia', 'subtareas', 'ritualId', 'color', 'prioridad', 'tipo'];
-            let items = payload.actividades.map((item, i) => ({ item, i })).filter(x => x.item && x.item.nombre && x.item.fecha);
-            if (reemplazar) {
-                // Del archivo solo entra lo de hoy en adelante, y nunca se duplica algo que ya está hecho
-                const hechasYa = new Set(appData.actividades.filter(a => a.proyectoId === proyecto.id && a.fecha && a.completada).map(claveDia));
-                // Una actividad futura que ya hiciste (adelantada) no vuelve a aparecer aunque el archivo la cambie de día
-                const adelantadas = {};
-                appData.actividades.filter(a => a.proyectoId === proyecto.id && a.fecha && a.completada && diaDe(a.fecha) >= corte)
-                    .forEach(a => { const k = (a.area || '') + '|' + a.nombre; adelantadas[k] = (adelantadas[k] || 0) + 1; });
-                items = items.filter(x => diaDe(x.item.fecha) >= corte && !hechasYa.has(claveDia(x.item)));
-                items = items.filter(x => { const k = (x.item.area || '') + '|' + x.item.nombre; if (adelantadas[k] > 0 && !hechasYa.has(claveDia(x.item))) { adelantadas[k]--; return false; } return true; });
-            }
+            const CAMPOS_PROPIOS = ['completada', 'fechaCompletada', 'completadaTarde', 'diasAtraso', 'limitacion', 'necesito', 'creencia', 'subtareas', 'ritualId', 'color', 'prioridad', 'tipo'];
+            const items = payload.actividades.map((item, i) => ({ item, i })).filter(x => x.item && x.item.nombre && x.item.fecha);
+            const heredado = new Map();
+            items.slice().sort((x, y) => new Date(x.item.fecha) - new Date(y.item.fecha)).forEach(x => {
+                const cola = previasPorClave[claveBase(x.item)];
+                if (cola && cola.length) heredado.set(x.i, cola.shift());
+            });
             let siguienteId = appData.actividades.reduce((m, a) => Math.max(m, Number(a.id) || 0), Date.now()) + 1;
             let conservadas = 0;
             items.forEach(({ item, i }) => {
@@ -4007,7 +3831,6 @@
                         proyectoId: proyecto.id, area: item.area || '', nombre: item.nombre,
                         fecha: item.fecha, duracion: item.duracion, unidad: item.unidad || 'min', ganttKey
                     });
-                    if (item.completada && !existente.completada) { existente.completada = true; existente.fechaCompletada = new Date().toISOString(); }
                     actualizadas++;
                     return;
                 }
@@ -4032,14 +3855,11 @@
                     subtareas: [],
                     ganttKey
                 };
-                const previa = reemplazar ? notasPorClave[claveDia(item)] : null;
+                const previa = heredado.get(i);
                 if (previa) {
-                    // Misma actividad y mismo día: se conservan tus notas
                     CAMPOS_PROPIOS.forEach(k => { if (previa[k] !== undefined) nueva[k] = previa[k]; });
                     conservadas++;
                 }
-                // Si el archivo viene con avance (descargado del panel de la mentoría), se respeta
-                if (item.completada && !nueva.completada) { nueva.completada = true; nueva.fechaCompletada = new Date().toISOString(); nueva.completadaTarde = false; nueva.diasAtraso = 0; }
                 appData.actividades.push(nueva);
                 creadas++;
             });
@@ -4070,14 +3890,11 @@
                 if (Array.isArray(payload.dias)) {
                     payload.dias.forEach(d => {
                         if (!d || !d.fecha) return;
-                        if (reemplazar && d.fecha < corte) return; // los días pasados no se tocan
                         const dia = plan.dias[d.fecha] || (plan.dias[d.fecha] = {});
                         // Solo lo planificado; lo que tú registraste en el cierre del día no se toca
                         dia.resultado = d.resultado || '';
                         dia.nota = d.nota || '';
                         if (d.noHacer) dia.noHacer = listaG(d.noHacer); else delete dia.noHacer;
-                        // Cierre del día que venga en el archivo: solo llena lo que aquí esté vacío
-                        ['estado', 'avance', 'costo', 'descubri', 'necesito'].forEach(k => { if (d[k] && !dia[k]) dia[k] = d[k]; });
                     });
                 }
             }
@@ -4112,9 +3929,9 @@
             if (selGantt) selGantt.value = proyecto.id;
             if (etapasImportadas) cambiarSubvistaGantt('mapa'); else renderizarGantt();
             resultado.style.color = 'var(--green)';
-            const extra = (etapasImportadas ? ` Mapa del proyecto: ${etapasImportadas} etapas.` : '') + (conservadas && !reemplazar ? ` Se conservó el avance de ${conservadas}.` : '');
-            resultado.textContent = (reemplazar
-                ? `✓ Listo: se actualizó "${proyecto.nombre}" desde hoy en adelante (${creadas} actividades). Se conservaron ${conservadasPasado} actividades anteriores a hoy o ya hechas.`
+            const extra = (etapasImportadas ? ` Mapa del proyecto: ${etapasImportadas} etapas.` : '') + (conservadas ? ` Se conservó el avance de ${conservadas}.` : '');
+            resultado.textContent = (eliminadasPrevias > 0
+                ? `✓ Listo: se reemplazó la carta Gantt (${eliminadasPrevias} actividades anteriores), ${creadas} cargadas en "${proyecto.nombre}".`
                 : `✓ Listo: ${creadas} actividades nuevas, ${actualizadas} actualizadas en "${proyecto.nombre}".`) + extra;
             llenarDestinoGantt(proyecto.id);
             const chkReemplazar = document.getElementById('ganttReemplazar');
@@ -4996,7 +4813,7 @@
             const sel = document.getElementById('ganttProyectoSelect');
             if (!sel) return;
             const seleccionPrevia = sel.value;
-            sel.innerHTML = appData.proyectos.map(p => `<option value="${p.id}">${p.nombre}</option>`).join('');
+            sel.innerHTML = opcionesProyectos();
             const contenedores = ['ganttContenido', 'ganttHoyContenido', 'ganttDiaContenido', 'ganttMapaContenido', 'ganttCondContenido', 'ganttDecContenido'];
             if (appData.proyectos.length === 0) {
                 contenedores.forEach(id => { const el = document.getElementById(id); if (el) el.innerHTML = '<p style="font-size:0.85rem;color:#aaa;">Crea un proyecto primero en 🎯 Proyectos, luego agrégale actividades con un Área para verlas aquí como carta Gantt.</p>'; });
@@ -5174,8 +4991,8 @@
             };
 
             items.sort((a, b) => {
-                const aAtras = esAtrasado(a) ? 1 : 0;
-                const bAtras = esAtrasado(b) ? 1 : 0;
+                const aAtras = esAtrasado(a) ? 0 : 1;
+                const bAtras = esAtrasado(b) ? 0 : 1;
                 if (aAtras !== bAtras) return aAtras - bAtras;
                 return a._min - b._min;
             });
@@ -5454,7 +5271,7 @@
                     }).join('')}
                 </div>`;
 
-            contenedor.innerHTML = html + htmlPanelSinAgendar(fechaStr) + htmlPanelAtrasadas();
+            contenedor.innerHTML = htmlPanelAtrasadas() + html + htmlPanelSinAgendar(fechaStr);
         }
 
         function htmlPanelAtrasadas() {
@@ -5617,7 +5434,7 @@
             startDay.setDate(primerDia.getDate() + offsetLunes);
             const hoy = new Date();
 
-            let html = `
+            let html = htmlPanelAtrasadas() + `
                 <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:1rem;">
                     <button class="btn btn-secondary btn-small" onclick="navegarMes(-1)">‹ Anterior</button>
                     <strong style="color:var(--purple); font-size:1.05rem;">${nombresMes[mes]} ${año}</strong>
@@ -5692,7 +5509,7 @@
 
             html += htmlPanelSinAgendar(fechaStr);
 
-            contenedor.innerHTML = html + htmlPanelAtrasadas();
+            contenedor.innerHTML = html;
         }
 
         function moverActividad(id, deltaDias) {
@@ -5761,7 +5578,7 @@
             const lunes = new Date(fechaRef);
             lunes.setDate(fechaRef.getDate() + diffLunes);
 
-            let html = '<div class="week-view-container">';
+            let html = htmlPanelAtrasadas() + '<div class="week-view-container">';
 
             for (let i = 0; i < 7; i++) {
                 const fechaDia = new Date(lunes);
@@ -5877,7 +5694,7 @@
 
             html += htmlPanelSinAgendar(fechaStr);
 
-            contenedor.innerHTML = html + htmlPanelAtrasadas();
+            contenedor.innerHTML = html;
         }
 
         // DASHBOARD
@@ -6321,7 +6138,7 @@
         // Cuántas cosas guardadas tiene un conjunto de datos (para detectar "vacío")
         function pesoDatos(d) {
             if (!d) return 0;
-            return ['proyectos', 'actividades', 'habitos', 'diario', 'ideas', 'metas', 'tarjetas', 'tareasRep'].reduce((n, k) => n + (Array.isArray(d[k]) ? d[k].length : 0), 0);
+            return ['proyectos', 'actividades', 'habitos', 'diario'].reduce((n, k) => n + (Array.isArray(d[k]) ? d[k].length : 0), 0);
         }
 
         // ---- Recordatorio de respaldo (si pasan 7 días sin respaldar) ----
@@ -6525,10 +6342,6 @@
         }
 
         function renderizarTodo() {
-            try {
-                if (generarTareasRepetitivas()) { try { localStorage.setItem('appDataSER', JSON.stringify(appData)); } catch (e) {} }
-            } catch (e) { console.error('Tareas repetitivas:', e); }
-            try { renderizarIdeas(); renderizarMetas(); } catch (e) { console.error(e); }
             renderizarDashboard();
             renderizarProyectos();
             renderizarTodasActividades();
@@ -7581,7 +7394,7 @@
             if (idOBorrador && typeof idOBorrador === 'object') { c = idOBorrador; _csCondEditId = null; _csCondBorrador = idOBorrador; }
             else if (idOBorrador) { c = (appData.ganttCondiciones || []).find(x => x.id === idOBorrador) || {}; _csCondEditId = idOBorrador; _csCondBorrador = null; }
             else { c = { fecha: hoyLocal(), resultado: 'Por medir' }; _csCondEditId = null; _csCondBorrador = null; }
-            document.getElementById('csCoProyecto').innerHTML = '<option value="">General (sin proyecto)</option>' + appData.proyectos.map(p => `<option value="${p.id}">${escG(p.nombre)}</option>`).join('');
+            document.getElementById('csCoProyecto').innerHTML = '<option value="">General (sin proyecto)</option>' + opcionesProyectos();
             document.getElementById('csCoProyecto').value = c.proyectoId == null ? '' : c.proyectoId;
             ['fecha', 'accion', 'ocurrio', 'dificulto', 'necesito', 'ajuste', 'fechaPrueba', 'resultado'].forEach(k => { document.getElementById('csCo_' + k).value = c[k] || (k === 'resultado' ? 'Por medir' : ''); });
             document.getElementById('csCoError').textContent = '';
@@ -7817,7 +7630,7 @@
                 if (texto) csConv.mensajes.push({ rol: 'ia', txt: texto });
             } catch (e) {
                 csConv.modo = 'guiado'; csConv.mensajes.pop();
-                csConv.iaAviso = 'La conversación con la IA todavía no está activada en tu cuenta (' + (e && e.message ? e.message : 'error') + '). Seguimos con las preguntas guiadas, que funcionan igual de bien.';
+                csConv.iaAviso = 'La conversación con la IA no está disponible en este momento (no está activada o llegó a su límite). Seguimos con las preguntas guiadas, que funcionan igual de bien.';
             }
             csConv.iaCargando = false;
             csRenderizarConversacion();
@@ -7851,774 +7664,6 @@
             return `<div class="gx-sugeridas" style="margin-bottom:0.8rem;"><span class="gx-lbl">🔍 Veo ${mios.length} patrón${mios.length > 1 ? 'es' : ''} que se repite${mios.length > 1 ? 'n' : ''}</span>
                 ${mios.slice(0, 3).map(p => `<div class="gx-sug"><div>${p.icono} <strong>${escG(p.titulo)}</strong><br><span class="gx-mini">${escG(p.detalle)}</span></div><button type="button" class="gx-link" onclick="csAgregarComoCondicion('${p.id}')">＋ Agregar</button></div>`).join('')}
                 <div class="gx-acciones"><button type="button" class="btn btn-primary btn-small" onclick="irAVistaCS('condicionSistema')">💬 Ver todo y buscar mi condición y sistema</button></div></div>`;
-        }
-
-
-        // ===================== IDEAS: vaciar la mente → 5 caminos =====================
-        var IDEA_PESTANAS = [
-            { id: 'bandeja', label: '📥 Bandeja' },
-            { id: 'madurando', label: '🌱 Por madurar' },
-            { id: 'notas', label: '📝 Notas' },
-            { id: 'archivo', label: '🗂️ Archivo' }
-        ];
-        var ideasPestana = 'bandeja';
-        var ultimoIdSER = 0;
-        function nuevoIdSER() { ultimoIdSER = Math.max(Date.now(), ultimoIdSER + 1); return ultimoIdSER; }
-
-        function escIdea(t) {
-            return String(t == null ? '' : t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-        }
-        function avisoSER(txt) {
-            const t = document.getElementById('toastSER');
-            if (!t) return;
-            t.textContent = txt; t.style.display = 'block';
-            clearTimeout(window._toastSER);
-            window._toastSER = setTimeout(() => { t.style.display = 'none'; }, 2600);
-        }
-        function cerrarModalSimple(id) { document.getElementById(id).classList.remove('active'); }
-
-        function ideasLista() {
-            if (!Array.isArray(appData.ideas)) appData.ideas = [];
-            appData.ideas.forEach(i => {
-                // versión anterior del sistema de ideas
-                if (i.estado === 'ahora' || i.estado === 'cumplida') { i.estado = 'procesada'; i.destino = i.destino || 'proyecto'; }
-                if (i.estado === 'algundia') i.estado = 'madurando';
-            });
-            return appData.ideas;
-        }
-        function tarjetasLista() { if (!Array.isArray(appData.tarjetas)) appData.tarjetas = []; return appData.tarjetas; }
-        function metasLista() { if (!Array.isArray(appData.metas)) appData.metas = []; return appData.metas; }
-        function tareasRepLista() { if (!Array.isArray(appData.tareasRep)) appData.tareasRep = []; return appData.tareasRep; }
-
-        function actualizarInsigniaIdeas() {
-            const el = document.getElementById('ideasInsignia');
-            if (!el) return;
-            const n = ideasLista().filter(i => i.estado === 'bandeja').length;
-            el.innerHTML = n > 0 ? ` <span style="background:var(--gold); color:#fff; border-radius:10px; padding:0 6px; font-size:0.7rem; font-weight:700; pointer-events:none;">${n}</span>` : '';
-        }
-
-        // ---------- Anotar ----------
-        function abrirCapturaIdea(id) {
-            const idea = id ? ideasLista().find(i => i.id === id) : null;
-            document.getElementById('ideaEditId').value = idea ? idea.id : '';
-            document.getElementById('tituloModalIdea').textContent = idea ? '✏️ Editar' : '💡 Anotar';
-            document.getElementById('ideaTexto').value = idea ? idea.texto : '';
-            document.getElementById('btnIdeaOtra').style.display = idea ? 'none' : '';
-            document.getElementById('ideaAviso').style.display = 'none';
-            abrirModal('modalIdea');
-            setTimeout(() => document.getElementById('ideaTexto').focus(), 80);
-        }
-        function guardarIdea(otra) {
-            const texto = document.getElementById('ideaTexto').value.trim();
-            if (!texto) { document.getElementById('ideaTexto').focus(); return; }
-            const editId = document.getElementById('ideaEditId').value;
-            if (editId) {
-                const idea = ideasLista().find(i => i.id === parseInt(editId));
-                if (idea) { idea.texto = texto; idea.actualizado = new Date().toISOString(); }
-            } else {
-                ideasLista().push({ id: nuevoIdSER(), texto, estado: 'bandeja', creado: new Date().toISOString() });
-            }
-            guardarDatos();
-            renderizarIdeas();
-            if (otra) {
-                document.getElementById('ideaTexto').value = '';
-                const av = document.getElementById('ideaAviso');
-                av.textContent = '✓ Guardada en tu bandeja. Anota la siguiente.';
-                av.style.display = 'block';
-                document.getElementById('ideaTexto').focus();
-            } else {
-                cerrarModalSimple('modalIdea');
-                if (!editId) avisoSER('✓ Guardada en tu bandeja');
-            }
-        }
-        function abrirPegarLista() {
-            document.getElementById('pegarListaTexto').value = '';
-            abrirModal('modalPegarLista');
-        }
-        function guardarPegarLista() {
-            const lineas = document.getElementById('pegarListaTexto').value.split('\n')
-                .map(l => l.replace(/^\s*([-•*·▪✓✔]|\d+[.)-])\s*/, '').trim()).filter(Boolean);
-            if (!lineas.length) { alert('Escribe o pega al menos una línea.'); return; }
-            lineas.forEach(texto => ideasLista().push({ id: nuevoIdSER(), texto, estado: 'bandeja', creado: new Date().toISOString() }));
-            guardarDatos();
-            cerrarModalSimple('modalPegarLista');
-            ideasPestana = 'bandeja';
-            renderizarIdeas();
-            avisoSER(`✓ ${lineas.length} ${lineas.length === 1 ? 'cosa guardada' : 'cosas guardadas'} en tu bandeja`);
-        }
-
-        // ---------- Mover entre estados ----------
-        function marcarIdeaProcesada(ideaId, destino, detalle) {
-            const idea = ideasLista().find(i => i.id === ideaId);
-            if (!idea) return;
-            idea.estado = 'procesada'; idea.destino = destino; idea.destinoDetalle = detalle || '';
-            idea.actualizado = new Date().toISOString();
-        }
-        function madurarIdea(id) {
-            const idea = ideasLista().find(i => i.id === id);
-            if (!idea) return;
-            idea.estado = 'madurando'; idea.actualizado = new Date().toISOString();
-            guardarDatos(); renderizarIdeas(); avisoSER('🌱 Queda madurando, sin presión');
-        }
-        function todaviaNoIdea(id) {
-            const idea = ideasLista().find(i => i.id === id);
-            if (!idea) return;
-            idea.revisada = new Date().toISOString();
-            guardarDatos(); renderizarIdeas(); avisoSER('🌱 Sigue madurando');
-        }
-        function soltarIdea(id) {
-            const idea = ideasLista().find(i => i.id === id);
-            if (!idea) return;
-            idea.estado = 'soltada'; idea.actualizado = new Date().toISOString();
-            guardarDatos(); renderizarIdeas(); avisoSER('🍃 Soltada. Queda en el Archivo por si acaso');
-        }
-        function recuperarIdea(id) {
-            const idea = ideasLista().find(i => i.id === id);
-            if (!idea) return;
-            idea.estado = 'bandeja'; idea.actualizado = new Date().toISOString();
-            guardarDatos(); renderizarIdeas();
-        }
-        function eliminarIdea(id) {
-            const idea = ideasLista().find(i => i.id === id);
-            if (!idea || !confirm(`¿Borrar para siempre "${idea.texto}"?`)) return;
-            appData.ideas = ideasLista().filter(i => i.id !== id);
-            guardarDatos(); renderizarIdeas();
-        }
-
-        // ---------- Metas: selector reutilizable ----------
-        function htmlSelectorMetas(contId, seleccionadas) {
-            const cont = document.getElementById(contId);
-            if (!cont) return;
-            const metas = metasLista().filter(m => !m.cumplida);
-            if (!metas.length) { cont.innerHTML = ''; return; }
-            const sel = seleccionadas || [];
-            cont.innerHTML = `<div class="form-group">
-                <label class="form-label">¿A qué metas aporta? <span style="font-weight:400; color:#888; font-size:0.85rem;">(puedes marcar varias)</span></label>
-                <div style="display:flex; gap:0.4rem; flex-wrap:wrap;">
-                    ${metas.map(m => `<label style="display:flex; align-items:center; gap:5px; border:1px solid #d9cfe9; border-radius:16px; padding:4px 10px; font-size:0.85rem; cursor:pointer; background:#fff;">
-                        <input type="checkbox" data-meta-id="${m.id}" ${sel.includes(m.id) ? 'checked' : ''}> 🏔️ ${escIdea(m.nombre)}</label>`).join('')}
-                </div></div>`;
-        }
-        function leerSelectorMetas(contId) {
-            return [...document.querySelectorAll(`#${contId} input[data-meta-id]:checked`)].map(i => parseInt(i.dataset.metaId));
-        }
-        function opcionesProyectos(sel) {
-            return '<option value="">Sin proyecto</option>' + appData.proyectos.map(p => `<option value="${p.id}" ${p.id === sel ? 'selected' : ''}>${escIdea(p.nombre)}</option>`).join('');
-        }
-        function minutosDe(valor, unidad) { const v = parseFloat(String(valor).replace(',', '.')) || 0; return unidad === 'h' ? v * 60 : v; }
-        function actividadBase(campos) {
-            return Object.assign({
-                id: nuevoIdSER(), proyectoId: null, area: '', nombre: '', creencia: '', fecha: '', duracion: 30, unidad: 'min',
-                tipo: 'laboral', prioridad: 'media', ritualId: null, limitacion: '', necesito: '', subtareas: [],
-                completada: false, origenPlanificador: false, color: null, creado: new Date().toISOString(), metaIds: []
-            }, campos);
-        }
-
-        // ---------- Camino 📌 Pendiente ----------
-        var pendOrigen = null; // { tipo:'idea'|'nota', id, tarjetaId }
-        var pendPartes = [];
-        function abrirPendiente(origen, texto, metasPre) {
-            pendOrigen = origen;
-            document.getElementById('pendNombre').value = texto || '';
-            document.getElementById('pendTiempo').value = 30;
-            document.getElementById('pendUnidad').value = 'min';
-            document.getElementById('pendProyecto').innerHTML = opcionesProyectos(null);
-            htmlSelectorMetas('pendMetas', metasPre || []);
-            pendPartes = [];
-            activarPartes(false);
-            revisarTiempoPendiente();
-            abrirModal('modalPendiente');
-        }
-        function revisarTiempoPendiente() {
-            const min = minutosDe(document.getElementById('pendTiempo').value, document.getElementById('pendUnidad').value);
-            const partiendo = document.getElementById('pendPartesGrupo').style.display !== 'none';
-            document.getElementById('pendSugerir').style.display = (min > 30 && !partiendo) ? 'block' : 'none';
-        }
-        function activarPartes(si) {
-            if (si) {
-                const min = minutosDe(document.getElementById('pendTiempo').value, document.getElementById('pendUnidad').value) || 60;
-                const n = Math.max(2, Math.ceil(min / 30));
-                pendPartes = [];
-                let resto = min;
-                for (let i = 0; i < n; i++) { const t = Math.min(30, resto) || 30; pendPartes.push({ nombre: '', tiempo: t, unidad: 'min' }); resto -= t; }
-                pintarPartes();
-            }
-            document.getElementById('pendPartesGrupo').style.display = si ? 'block' : 'none';
-            document.getElementById('pendTiempo').disabled = !!si;
-            document.getElementById('pendUnidad').disabled = !!si;
-            revisarTiempoPendiente();
-        }
-        function leerPartes() {
-            pendPartes = pendPartes.map((p, i) => ({
-                nombre: document.getElementById(`parteNombre-${i}`)?.value || '',
-                tiempo: document.getElementById(`parteTiempo-${i}`)?.value || p.tiempo,
-                unidad: document.getElementById(`parteUnidad-${i}`)?.value || p.unidad
-            }));
-        }
-        function pintarPartes() {
-            const n = pendPartes.length;
-            document.getElementById('pendPartes').innerHTML = pendPartes.map((p, i) => `
-                <div style="display:flex; gap:0.35rem; align-items:center; margin-bottom:0.45rem;">
-                    <input type="text" class="form-input" id="parteNombre-${i}" value="${escIdea(p.nombre)}" placeholder="Parte ${i + 1} de ${n}" style="flex:1; margin:0;">
-                    <input type="number" class="form-input" id="parteTiempo-${i}" value="${p.tiempo}" min="1" style="width:62px; margin:0;">
-                    <select class="form-select" id="parteUnidad-${i}" style="width:68px; margin:0;"><option value="min" ${p.unidad === 'min' ? 'selected' : ''}>min</option><option value="h" ${p.unidad === 'h' ? 'selected' : ''}>h</option></select>
-                    <button type="button" onclick="quitarParte(${i})" aria-label="Quitar" style="border:none; background:none; color:#c62828; font-size:1.2rem; cursor:pointer;">×</button>
-                </div>`).join('');
-        }
-        function agregarParte() { leerPartes(); pendPartes.push({ nombre: '', tiempo: 30, unidad: 'min' }); pintarPartes(); }
-        function quitarParte(i) { leerPartes(); pendPartes.splice(i, 1); if (pendPartes.length < 1) { activarPartes(false); return; } pintarPartes(); }
-
-        function guardarPendiente() {
-            const nombre = document.getElementById('pendNombre').value.trim();
-            if (!nombre) { document.getElementById('pendNombre').focus(); return; }
-            const proyVal = document.getElementById('pendProyecto').value;
-            const proyectoId = proyVal ? parseInt(proyVal) : null;
-            const metaIds = leerSelectorMetas('pendMetas');
-            const partiendo = document.getElementById('pendPartesGrupo').style.display !== 'none';
-            const nuevas = [];
-            if (partiendo) {
-                leerPartes();
-                const n = pendPartes.length;
-                pendPartes.forEach((p, i) => {
-                    const t = parseFloat(String(p.tiempo).replace(',', '.')) || 30;
-                    nuevas.push(actividadBase({ nombre: `${nombre} · ${p.nombre.trim() || `parte ${i + 1} de ${n}`}`, duracion: t, unidad: p.unidad, proyectoId, metaIds }));
-                });
-            } else {
-                const t = parseFloat(String(document.getElementById('pendTiempo').value).replace(',', '.')) || 30;
-                nuevas.push(actividadBase({ nombre, duracion: t, unidad: document.getElementById('pendUnidad').value, proyectoId, metaIds }));
-            }
-            nuevas.forEach(a => appData.actividades.push(a));
-            if (pendOrigen?.tipo === 'idea') marcarIdeaProcesada(pendOrigen.id, 'pendiente', nombre);
-            if (pendOrigen?.tipo === 'nota') marcarNotaUsada(pendOrigen.tarjetaId, pendOrigen.id);
-            guardarDatos();
-            cerrarModalSimple('modalPendiente');
-            renderizarTodo();
-            avisoSER(nuevas.length > 1 ? `📌 ${nuevas.length} pasos en "Por agendar"` : '📌 Quedó en "Por agendar"');
-        }
-
-        // ---------- Camino 🛠️ Proyecto o sistema ----------
-        var piOrigen = null;
-        var piEtapas = [];
-        function abrirProyIdea(origen, texto) {
-            piOrigen = origen;
-            document.getElementById('piDestino').innerHTML = '<option value="nuevo">✨ Proyecto nuevo</option>' +
-                appData.proyectos.map(p => `<option value="${p.id}">Agregar a: ${escIdea(p.nombre)}</option>`).join('');
-            document.getElementById('piNombre').value = texto || '';
-            document.getElementById('piError').style.display = 'none';
-            piEtapas = [{ nombre: '', acciones: [{ nombre: '', tiempo: 30, unidad: 'min' }, { nombre: '', tiempo: 30, unidad: 'min' }, { nombre: '', tiempo: 30, unidad: 'min' }] }];
-            pintarEtapasPI();
-            cambiarDestinoProyIdea();
-            abrirModal('modalProyIdea');
-        }
-        function cambiarDestinoProyIdea() {
-            const nuevo = document.getElementById('piDestino').value === 'nuevo';
-            document.getElementById('piNombreGrupo').style.display = nuevo ? 'block' : 'none';
-            const p = nuevo ? null : appData.proyectos.find(x => x.id === parseInt(document.getElementById('piDestino').value));
-            htmlSelectorMetas('piMetas', p ? (p.metaIds || []) : []);
-        }
-        function leerEtapasPI() {
-            piEtapas = piEtapas.map((e, ei) => ({
-                nombre: document.getElementById(`etapaNombre-${ei}`)?.value || '',
-                acciones: e.acciones.map((a, ai) => ({
-                    nombre: document.getElementById(`accNombre-${ei}-${ai}`)?.value || '',
-                    tiempo: document.getElementById(`accTiempo-${ei}-${ai}`)?.value || a.tiempo,
-                    unidad: document.getElementById(`accUnidad-${ei}-${ai}`)?.value || a.unidad
-                }))
-            }));
-        }
-        function pintarEtapasPI() {
-            document.getElementById('piEtapas').innerHTML = piEtapas.map((e, ei) => `
-                <div style="border:1px solid #e0d8ee; border-radius:12px; padding:0.65rem; margin-bottom:0.6rem; background:#FAF8FD;">
-                    <div style="display:flex; gap:0.4rem; align-items:center; margin-bottom:0.5rem;">
-                        <span style="font-weight:700; color:var(--purple); white-space:nowrap;">Etapa ${ei + 1}</span>
-                        <input type="text" class="form-input" id="etapaNombre-${ei}" value="${escIdea(e.nombre)}" placeholder="Preparación" style="flex:1; margin:0;">
-                        <button type="button" onclick="quitarEtapaPI(${ei})" aria-label="Quitar etapa" style="border:none; background:none; color:#c62828; font-size:1.2rem; cursor:pointer;">×</button>
-                    </div>
-                    ${e.acciones.map((a, ai) => `
-                    <div style="background:#fff; border:1px solid #ece6f5; border-radius:8px; padding:0.45rem; margin:0 0 0.45rem 0.4rem;">
-                        <input type="text" class="form-input" id="accNombre-${ei}-${ai}" value="${escIdea(a.nombre)}" placeholder="Acción específica" style="width:100%; margin:0 0 0.35rem;">
-                        <div style="display:flex; gap:0.35rem; align-items:center;">
-                            <span style="font-size:0.78rem; color:#888;">Tiempo</span>
-                            <input type="number" class="form-input" id="accTiempo-${ei}-${ai}" value="${a.tiempo}" min="1" style="width:70px; margin:0;">
-                            <select class="form-select" id="accUnidad-${ei}-${ai}" style="width:72px; margin:0;"><option value="min" ${a.unidad === 'min' ? 'selected' : ''}>min</option><option value="h" ${a.unidad === 'h' ? 'selected' : ''}>h</option></select>
-                            <span style="flex:1;"></span>
-                            <button type="button" onclick="quitarAccionPI(${ei},${ai})" aria-label="Quitar acción" style="border:none; background:none; color:#c62828; font-size:1.1rem; cursor:pointer;">×</button>
-                        </div>
-                    </div>`).join('')}
-                    <button type="button" class="btn btn-secondary btn-small" style="margin-left:0.6rem;" onclick="agregarAccionPI(${ei})">+ Acción</button>
-                </div>`).join('');
-        }
-        function agregarEtapaPI() { leerEtapasPI(); piEtapas.push({ nombre: '', acciones: [{ nombre: '', tiempo: 30, unidad: 'min' }] }); pintarEtapasPI(); }
-        function quitarEtapaPI(ei) { leerEtapasPI(); piEtapas.splice(ei, 1); if (!piEtapas.length) piEtapas.push({ nombre: '', acciones: [{ nombre: '', tiempo: 30, unidad: 'min' }] }); pintarEtapasPI(); }
-        function agregarAccionPI(ei) { leerEtapasPI(); piEtapas[ei].acciones.push({ nombre: '', tiempo: 30, unidad: 'min' }); pintarEtapasPI(); }
-        function quitarAccionPI(ei, ai) { leerEtapasPI(); piEtapas[ei].acciones.splice(ai, 1); pintarEtapasPI(); }
-
-        function guardarProyIdea() {
-            leerEtapasPI();
-            const err = document.getElementById('piError');
-            const destino = document.getElementById('piDestino').value;
-            const metaIds = leerSelectorMetas('piMetas');
-            let proyecto;
-            if (destino === 'nuevo') {
-                const nombre = document.getElementById('piNombre').value.trim();
-                if (!nombre) { err.textContent = 'Ponle un nombre al proyecto.'; err.style.display = 'block'; return; }
-                proyecto = { id: nuevoIdSER(), nombre, smart: { especifica: '', medible: '', alcanzable: '', relevante: '', tiempo: '' }, fechaLimite: '', creado: new Date().toISOString(), metaIds };
-            } else {
-                proyecto = appData.proyectos.find(p => p.id === parseInt(destino));
-                if (!proyecto) return;
-                proyecto.metaIds = metaIds;
-            }
-            const acciones = [];
-            piEtapas.forEach((e, ei) => {
-                const area = e.nombre.trim() || `Etapa ${ei + 1}`;
-                e.acciones.filter(a => a.nombre.trim()).forEach(a => {
-                    acciones.push(actividadBase({ nombre: a.nombre.trim(), area, proyectoId: proyecto.id, duracion: parseFloat(String(a.tiempo).replace(',', '.')) || 30, unidad: a.unidad }));
-                });
-            });
-            if (!acciones.length) { err.textContent = 'Escribe al menos una acción.'; err.style.display = 'block'; return; }
-            if (destino === 'nuevo') appData.proyectos.push(proyecto);
-            acciones.forEach(a => appData.actividades.push(a));
-            if (piOrigen?.tipo === 'idea') marcarIdeaProcesada(piOrigen.id, 'proyecto', proyecto.nombre);
-            if (piOrigen?.tipo === 'nota') marcarNotaUsada(piOrigen.tarjetaId, piOrigen.id);
-            guardarDatos();
-            cerrarModalSimple('modalProyIdea');
-            try { actualizarSelectProyectos(); actualizarFiltrosProyectos(); actualizarSelectsHabito(); } catch (e) {}
-            renderizarTodo();
-            avisoSER(`🛠️ "${proyecto.nombre}" listo: ${acciones.length} acciones en "Por agendar"`);
-        }
-
-        // ---------- Camino 📝 Nota → tarjetas ----------
-        var ntOrigenIdea = null;
-        function abrirNotaTarjeta(ideaId) {
-            const idea = ideasLista().find(i => i.id === ideaId);
-            if (!idea) return;
-            ntOrigenIdea = ideaId;
-            document.getElementById('ntTexto').textContent = idea.texto;
-            const tarjetas = tarjetasLista();
-            document.getElementById('ntTarjeta').innerHTML = tarjetas.map(t => `<option value="${t.id}">${escIdea(t.nombre)}</option>`).join('') + '<option value="nueva">+ Tarjeta nueva</option>';
-            document.getElementById('ntTarjeta').value = tarjetas.length ? tarjetas[0].id : 'nueva';
-            document.getElementById('ntNueva').value = '';
-            document.getElementById('ntNuevaGrupo').style.display = tarjetas.length ? 'none' : 'block';
-            abrirModal('modalNotaTarjeta');
-        }
-        function crearTarjeta(nombre) {
-            const t = { id: nuevoIdSER(), nombre: nombre.trim(), notas: [], creado: new Date().toISOString() };
-            tarjetasLista().push(t);
-            return t;
-        }
-        function guardarNotaTarjeta() {
-            const idea = ideasLista().find(i => i.id === ntOrigenIdea);
-            if (!idea) return;
-            let tarjeta;
-            if (document.getElementById('ntTarjeta').value === 'nueva') {
-                const nombre = document.getElementById('ntNueva').value.trim();
-                if (!nombre) { document.getElementById('ntNueva').focus(); return; }
-                tarjeta = crearTarjeta(nombre);
-            } else {
-                tarjeta = tarjetasLista().find(t => t.id === parseInt(document.getElementById('ntTarjeta').value));
-            }
-            if (!tarjeta) return;
-            tarjeta.notas.push({ id: nuevoIdSER(), texto: idea.texto, creado: new Date().toISOString(), usada: false });
-            marcarIdeaProcesada(idea.id, 'nota', tarjeta.nombre);
-            guardarDatos();
-            cerrarModalSimple('modalNotaTarjeta');
-            renderizarIdeas();
-            avisoSER(`📝 Guardada en "${tarjeta.nombre}"`);
-        }
-        function nuevaTarjetaDirecta() {
-            const nombre = prompt('Nombre de la tarjeta (por ejemplo: Ideas de contenido)');
-            if (!nombre || !nombre.trim()) return;
-            crearTarjeta(nombre);
-            guardarDatos(); renderizarIdeas();
-        }
-        function agregarNotaDirecta(tarjetaId) {
-            const input = document.getElementById(`notaNueva-${tarjetaId}`);
-            const texto = input?.value.trim();
-            if (!texto) return;
-            const t = tarjetasLista().find(x => x.id === tarjetaId);
-            if (!t) return;
-            t.notas.push({ id: nuevoIdSER(), texto, creado: new Date().toISOString(), usada: false });
-            guardarDatos(); renderizarIdeas();
-            setTimeout(() => document.getElementById(`notaNueva-${tarjetaId}`)?.focus(), 50);
-        }
-        function marcarNotaUsada(tarjetaId, notaId) {
-            const t = tarjetasLista().find(x => x.id === tarjetaId);
-            const n = t?.notas.find(x => x.id === notaId);
-            if (n) { n.usada = true; n.usadaEl = new Date().toISOString(); }
-        }
-        function alternarNotaUsada(tarjetaId, notaId) {
-            const t = tarjetasLista().find(x => x.id === tarjetaId);
-            const n = t?.notas.find(x => x.id === notaId);
-            if (!n) return;
-            n.usada = !n.usada;
-            guardarDatos(); renderizarIdeas();
-        }
-        function notaAAccion(tarjetaId, notaId, camino) {
-            const t = tarjetasLista().find(x => x.id === tarjetaId);
-            const n = t?.notas.find(x => x.id === notaId);
-            if (!n) return;
-            if (camino === 'proyecto') abrirProyIdea({ tipo: 'nota', id: notaId, tarjetaId }, n.texto);
-            else abrirPendiente({ tipo: 'nota', id: notaId, tarjetaId }, n.texto);
-        }
-        function eliminarNota(tarjetaId, notaId) {
-            const t = tarjetasLista().find(x => x.id === tarjetaId);
-            if (!t || !confirm('¿Borrar esta nota?')) return;
-            t.notas = t.notas.filter(n => n.id !== notaId);
-            guardarDatos(); renderizarIdeas();
-        }
-        function renombrarTarjeta(tarjetaId) {
-            const t = tarjetasLista().find(x => x.id === tarjetaId);
-            if (!t) return;
-            const nombre = prompt('Nuevo nombre de la tarjeta', t.nombre);
-            if (!nombre || !nombre.trim()) return;
-            t.nombre = nombre.trim(); guardarDatos(); renderizarIdeas();
-        }
-        function eliminarTarjeta(tarjetaId) {
-            const t = tarjetasLista().find(x => x.id === tarjetaId);
-            if (!t || !confirm(`¿Borrar la tarjeta "${t.nombre}" y sus ${t.notas.length} notas?`)) return;
-            appData.tarjetas = tarjetasLista().filter(x => x.id !== tarjetaId);
-            guardarDatos(); renderizarIdeas();
-        }
-
-        // ---------- Camino 🏔️ Meta ----------
-        var metaOrigenIdea = null;
-        function abrirModalMeta(id, textoInicial, origenIdea) {
-            const m = id ? metasLista().find(x => x.id === id) : null;
-            metaOrigenIdea = origenIdea || null;
-            document.getElementById('tituloModalMeta').textContent = m ? '✏️ Editar meta' : '🏔️ Nueva meta';
-            document.getElementById('metaId').value = m ? m.id : '';
-            document.getElementById('metaNombre').value = m ? m.nombre : (textoInicial || '');
-            document.getElementById('metaMedida').value = m?.medida || '';
-            document.getElementById('metaInicial').value = m?.inicial ?? '';
-            document.getElementById('metaObjetivo').value = m?.objetivo ?? '';
-            document.getElementById('metaUnidad').value = m?.unidad || '';
-            document.getElementById('metaFecha').value = m?.fechaLimite || '';
-            abrirModal('modalMeta');
-        }
-        function numONull(v) { const s = String(v).trim().replace(',', '.'); return s === '' || isNaN(parseFloat(s)) ? null : parseFloat(s); }
-        function guardarMeta() {
-            const nombre = document.getElementById('metaNombre').value.trim();
-            if (!nombre) { document.getElementById('metaNombre').focus(); return; }
-            const id = document.getElementById('metaId').value;
-            const datos = {
-                nombre,
-                medida: document.getElementById('metaMedida').value.trim(),
-                inicial: numONull(document.getElementById('metaInicial').value),
-                objetivo: numONull(document.getElementById('metaObjetivo').value),
-                unidad: document.getElementById('metaUnidad').value.trim(),
-                fechaLimite: document.getElementById('metaFecha').value
-            };
-            if (id) {
-                const m = metasLista().find(x => x.id === parseInt(id));
-                if (m) { const cambioInicial = m.inicial !== datos.inicial; Object.assign(m, datos); if (cambioInicial && (!m.historial || !m.historial.length)) m.actual = datos.inicial; }
-            } else {
-                metasLista().push(Object.assign({ id: nuevoIdSER(), actual: datos.inicial, historial: [], creado: new Date().toISOString(), cumplida: false }, datos));
-            }
-            if (metaOrigenIdea) marcarIdeaProcesada(metaOrigenIdea, 'meta', nombre);
-            guardarDatos();
-            cerrarModalSimple('modalMeta');
-            renderizarTodo();
-            avisoSER('🏔️ Meta guardada');
-        }
-        function actualizarValorMeta(id) {
-            const m = metasLista().find(x => x.id === id);
-            const v = numONull(document.getElementById(`metaValor-${id}`)?.value || '');
-            if (!m || v === null) { alert('Escribe el número actual'); return; }
-            m.actual = v;
-            (m.historial = m.historial || []).push({ fecha: new Date().toISOString(), valor: v });
-            guardarDatos(); renderizarMetas(); avisoSER('✓ Avance actualizado');
-        }
-        function alternarMetaCumplida(id) {
-            const m = metasLista().find(x => x.id === id);
-            if (!m) return;
-            m.cumplida = !m.cumplida; m.cumplidaEl = m.cumplida ? new Date().toISOString() : null;
-            guardarDatos(); renderizarMetas();
-            if (m.cumplida) avisoSER('🎉 ¡Meta cumplida!');
-        }
-        function eliminarMeta(id) {
-            const m = metasLista().find(x => x.id === id);
-            if (!m || !confirm(`¿Borrar la meta "${m.nombre}"? Lo conectado a ella no se borra.`)) return;
-            appData.metas = metasLista().filter(x => x.id !== id);
-            const quitar = o => { if (Array.isArray(o.metaIds)) o.metaIds = o.metaIds.filter(x => x !== id); };
-            appData.proyectos.forEach(quitar); appData.actividades.forEach(quitar); appData.habitos.forEach(quitar); tareasRepLista().forEach(quitar);
-            guardarDatos(); renderizarMetas();
-        }
-        function metasDeActividad(a) {
-            const p = a.proyectoId ? appData.proyectos.find(x => x.id === a.proyectoId) : null;
-            return [...new Set([...(a.metaIds || []), ...((p && p.metaIds) || [])])];
-        }
-        function conexionesMeta(id) {
-            return {
-                proyectos: appData.proyectos.filter(p => (p.metaIds || []).includes(id)),
-                actividades: appData.actividades.filter(a => metasDeActividad(a).includes(id)),
-                habitos: appData.habitos.filter(h => (h.metaIds || []).includes(id)),
-                tareas: tareasRepLista().filter(t => (t.metaIds || []).includes(id))
-            };
-        }
-        function accionesMetaUltimosDias(id, dias) {
-            const desde = new Date(); desde.setHours(0, 0, 0, 0); desde.setDate(desde.getDate() - (dias - 1));
-            const c = conexionesMeta(id);
-            let n = c.actividades.filter(a => a.completada && a.fechaCompletada && new Date(a.fechaCompletada) >= desde).length;
-            c.habitos.forEach(h => {
-                Object.keys(h.completados || {}).forEach(f => { if (h.completados[f] && new Date(f + 'T12:00:00') >= desde) n++; });
-            });
-            return n;
-        }
-        function metasSinAccion() {
-            const hace7 = Date.now() - 7 * 86400000;
-            return metasLista().filter(m => !m.cumplida && new Date(m.creado).getTime() <= hace7 && accionesMetaUltimosDias(m.id, 7) === 0);
-        }
-        function progresoMeta(m) {
-            if (m.inicial == null || m.objetivo == null || m.objetivo === m.inicial) return null;
-            const actual = m.actual == null ? m.inicial : m.actual;
-            return Math.max(0, Math.min(100, Math.round((actual - m.inicial) / (m.objetivo - m.inicial) * 100)));
-        }
-        function numMeta(v) { return v == null ? '–' : Number(v).toLocaleString('es-CL'); }
-        function darPasoMeta(id) { abrirPendiente(null, '', [id]); }
-
-        function renderizarMetas() {
-            const aviso = document.getElementById('metasAvisoDashboard');
-            const sin = metasSinAccion();
-            const htmlAviso = sin.map(m => `<div style="background:#FFF8E1; border:1px solid #F9D66B; border-radius:10px; padding:0.7rem 0.9rem; margin-bottom:0.6rem; font-size:0.88rem; color:#6D5300;">
-                💛 Tu meta <strong>${escIdea(m.nombre)}</strong> no ha recibido acciones en 7 días. ¿Le damos un paso?
-                <button class="btn btn-primary btn-small" style="margin-left:0.4rem;" onclick="darPasoMeta(${m.id})">+ Un paso</button></div>`).join('');
-            if (aviso) aviso.innerHTML = htmlAviso;
-            const cont = document.getElementById('metasContenido');
-            if (!cont) return;
-            const metas = metasLista().slice().sort((a, b) => (a.cumplida - b.cumplida) || new Date(a.creado) - new Date(b.creado));
-            if (!metas.length) { cont.innerHTML = '<div style="text-align:center; color:#888; padding:1rem;">Aún no tienes metas. Crea la primera o conviértela desde tu bandeja.</div>'; return; }
-            cont.innerHTML = htmlAviso + metas.map(m => {
-                const c = conexionesMeta(m.id);
-                const pct = progresoMeta(m);
-                const semana = accionesMetaUltimosDias(m.id, 7);
-                const pendientes = c.actividades.filter(a => !a.completada);
-                const lista = (titulo, items, fn) => items.length ? `<div style="font-size:0.78rem; color:#666; margin-top:0.35rem;"><strong>${titulo}:</strong> ${items.map(fn).join(' · ')}</div>` : '';
-                return `<div style="border:1px solid #e6def2; border-radius:12px; padding:0.8rem; margin-bottom:0.7rem; background:${m.cumplida ? '#F1F8E9' : 'white'};">
-                    <div style="display:flex; justify-content:space-between; gap:0.5rem;">
-                        <div style="font-weight:700; color:var(--purple); font-size:1rem;">${m.cumplida ? '🎉' : '🏔️'} ${escIdea(m.nombre)}</div>
-                        <div style="display:flex; gap:2px;"><button onclick="abrirModalMeta(${m.id})" aria-label="Editar" style="border:none; background:none; cursor:pointer;">✏️</button><button onclick="eliminarMeta(${m.id})" aria-label="Borrar" style="border:none; background:none; cursor:pointer;">🗑️</button></div>
-                    </div>
-                    ${m.medida ? `<div style="font-size:0.8rem; color:#888;">${escIdea(m.medida)}${m.fechaLimite ? ` · para el ${new Date(m.fechaLimite + 'T12:00:00').toLocaleDateString('es-CL', { day: 'numeric', month: 'short', year: 'numeric' })}` : ''}</div>` : ''}
-                    ${pct !== null ? `<div style="margin-top:0.5rem;">
-                        <div style="display:flex; justify-content:space-between; font-size:0.78rem; color:#666;"><span>${numMeta(m.inicial)} ${escIdea(m.unidad)}</span><strong style="color:var(--purple);">${numMeta(m.actual)} ${escIdea(m.unidad)} · ${pct}%</strong><span>${numMeta(m.objetivo)} ${escIdea(m.unidad)}</span></div>
-                        <div style="background:#EEE8F7; border-radius:6px; height:10px; overflow:hidden; margin-top:3px;"><div style="background:var(--purple); width:${pct}%; height:100%;"></div></div>
-                    </div>` : ''}
-                    <div style="font-size:0.82rem; margin-top:0.5rem; color:${semana ? '#2E7D32' : '#B26A00'};">${semana ? `✓ ${semana} ${semana === 1 ? 'acción' : 'acciones'} esta semana` : 'Sin acciones esta semana'}</div>
-                    ${lista('Proyectos', c.proyectos, p => escIdea(p.nombre))}
-                    ${lista('Hábitos', c.habitos, h => '⚡ ' + escIdea(h.nombre))}
-                    ${lista('Tareas repetitivas', c.tareas, t => '🔁 ' + escIdea(t.nombre))}
-                    ${lista('Pendientes', pendientes.slice(0, 6), a => escIdea(a.nombre))}${pendientes.length > 6 ? `<span style="font-size:0.75rem; color:#888;"> y ${pendientes.length - 6} más</span>` : ''}
-                    ${!c.proyectos.length && !c.habitos.length && !c.tareas.length && !c.actividades.length ? '<div style="font-size:0.8rem; color:#888; margin-top:0.35rem;">Todavía no hay nada conectado. Al crear un proyecto, pendiente o hábito, marca esta meta.</div>' : ''}
-                    ${m.cumplida ? '<div style="margin-top:0.6rem;">' : `<div style="display:flex; gap:0.35rem; flex-wrap:wrap; margin-top:0.6rem; align-items:center;">
-                        ${m.objetivo != null ? `<input type="number" id="metaValor-${m.id}" placeholder="Hoy estoy en..." style="border:1px solid #ddd; border-radius:6px; padding:5px 8px; font-size:0.82rem; width:120px;">
-                        <button style="border:1px solid #cfc3e3; background:white; color:var(--purple); border-radius:7px; padding:5px 10px; font-size:0.8rem; cursor:pointer;" onclick="actualizarValorMeta(${m.id})">Actualizar</button>` : ''}
-                        <button style="border:1px solid #cfc3e3; background:white; color:var(--purple); border-radius:7px; padding:5px 10px; font-size:0.8rem; cursor:pointer;" onclick="darPasoMeta(${m.id})">+ Un paso</button>
-                    `}<button style="border:1px solid #cfc3e3; background:white; color:var(--purple); border-radius:7px; padding:5px 10px; font-size:0.8rem; cursor:pointer;" onclick="alternarMetaCumplida(${m.id})">${m.cumplida ? '↩ Reabrir' : '🎉 Cumplida'}</button></div>
-                </div>`;
-            }).join('');
-        }
-
-        // ---------- Vista de Ideas ----------
-        function filtrarIdeas(f) { ideasPestana = f; renderizarIdeas(); }
-        var DESTINO_LABEL = { pendiente: '📌 Pendiente', proyecto: '🛠️ Proyecto', meta: '🏔️ Meta', nota: '📝 Nota' };
-
-        function htmlTarjetaIdea(idea) {
-            const bt = 'border:1px solid #cfc3e3; background:white; color:var(--purple); border-radius:7px; padding:5px 9px; font-size:0.8rem; cursor:pointer;';
-            const btP = bt + ' background:var(--purple); color:white; border-color:var(--purple);';
-            let extra = '', botones = '';
-            if (idea.estado === 'bandeja') {
-                extra = `<div style="font-size:0.75rem; color:#888; margin:0.45rem 0 0.3rem;">¿Qué es esto?</div>`;
-                botones = `<button style="${btP}" onclick="abrirPendiente({tipo:'idea',id:${idea.id}}, ideaTxt(${idea.id}))">📌 Pendiente</button>
-                    <button style="${btP}" onclick="abrirProyIdea({tipo:'idea',id:${idea.id}}, ideaTxt(${idea.id}))">🛠️ Proyecto</button>
-                    <button style="${btP}" onclick="abrirModalMeta(null, ideaTxt(${idea.id}), ${idea.id})">🏔️ Meta</button>
-                    <button style="${btP}" onclick="abrirNotaTarjeta(${idea.id})">📝 Nota</button>
-                    <button style="${bt}" onclick="madurarIdea(${idea.id})">🌱 Por madurar</button>
-                    <button style="${bt}" onclick="soltarIdea(${idea.id})">🍃 Soltar</button>`;
-            } else if (idea.estado === 'madurando') {
-                extra = `<div style="font-size:0.75rem; color:#888; margin:0.45rem 0 0.3rem;">¿En qué se convierte?</div>`;
-                botones = `<button style="${btP}" onclick="abrirPendiente({tipo:'idea',id:${idea.id}}, ideaTxt(${idea.id}))">📌 Pendiente</button>
-                    <button style="${btP}" onclick="abrirProyIdea({tipo:'idea',id:${idea.id}}, ideaTxt(${idea.id}))">🛠️ Proyecto</button>
-                    <button style="${btP}" onclick="abrirModalMeta(null, ideaTxt(${idea.id}), ${idea.id})">🏔️ Meta</button>
-                    <button style="${btP}" onclick="abrirNotaTarjeta(${idea.id})">📝 Nota</button>
-                    <button style="${bt}" onclick="soltarIdea(${idea.id})">🍃 Soltar</button>`;
-            } else {
-                extra = `<div style="font-size:0.78rem; color:#888; margin-top:0.3rem;">${idea.estado === 'soltada' ? '🍃 Soltada' : `→ ${DESTINO_LABEL[idea.destino] || 'Procesada'}${idea.destinoDetalle && idea.destino !== 'pendiente' ? `: ${escIdea(idea.destinoDetalle)}` : ''}`}</div>`;
-                botones = `<button style="${bt}" onclick="recuperarIdea(${idea.id})">↩ Devolver a la bandeja</button>
-                    <button style="${bt} color:#c62828; border-color:#ef9a9a;" onclick="eliminarIdea(${idea.id})">🗑️</button>`;
-            }
-            return `<div style="border:1px solid #e6def2; border-radius:12px; padding:0.75rem; margin-bottom:0.6rem; background:white;">
-                <div style="display:flex; justify-content:space-between; gap:0.5rem; align-items:flex-start;">
-                    <div style="font-size:0.95rem; font-weight:600; color:#2D2D2D; flex:1;">${escIdea(idea.texto)}</div>
-                    ${idea.estado === 'bandeja' || idea.estado === 'madurando' ? `<button onclick="abrirCapturaIdea(${idea.id})" aria-label="Editar" style="border:none; background:none; cursor:pointer; font-size:0.9rem;">✏️</button>` : ''}
-                </div>
-                ${extra}
-                <div style="display:flex; gap:0.35rem; flex-wrap:wrap; margin-top:0.35rem;">${botones}</div>
-            </div>`;
-        }
-        function ideaTxt(id) { return (ideasLista().find(i => i.id === id) || {}).texto || ''; }
-
-        function htmlTarjetasNotas(q) {
-            const tarjetas = tarjetasLista();
-            let html = `<button class="btn btn-secondary" style="width:100%; margin-bottom:0.8rem;" onclick="nuevaTarjetaDirecta()">+ Nueva tarjeta</button>`;
-            if (!tarjetas.length) return html + '<div style="text-align:center; color:#888; padding:1rem;">Crea tarjetas por tema, como "Ideas de contenido", y ve sumando notas dentro.</div>';
-            tarjetas.forEach(t => {
-                let notas = t.notas.slice().sort((a, b) => (a.usada - b.usada) || new Date(b.creado) - new Date(a.creado));
-                if (q) notas = notas.filter(n => n.texto.toLowerCase().includes(q));
-                if (q && !notas.length && !t.nombre.toLowerCase().includes(q)) return;
-                const disponibles = t.notas.filter(n => !n.usada).length;
-                html += `<details open style="border:1px solid #e6def2; border-radius:12px; padding:0.7rem 0.75rem; margin-bottom:0.7rem; background:white;">
-                    <summary style="cursor:pointer; font-weight:700; color:var(--purple); display:flex; justify-content:space-between; align-items:center; gap:0.4rem;">
-                        <span>📝 ${escIdea(t.nombre)} <span style="font-weight:400; color:#888; font-size:0.8rem;">· ${disponibles} disponibles</span></span>
-                        <span><button onclick="event.preventDefault(); renombrarTarjeta(${t.id})" aria-label="Renombrar" style="border:none; background:none; cursor:pointer;">✏️</button><button onclick="event.preventDefault(); eliminarTarjeta(${t.id})" aria-label="Borrar tarjeta" style="border:none; background:none; cursor:pointer;">🗑️</button></span>
-                    </summary>
-                    <div style="display:flex; gap:0.35rem; margin:0.6rem 0;">
-                        <input type="text" id="notaNueva-${t.id}" placeholder="Nueva nota..." onkeydown="if(event.key==='Enter') agregarNotaDirecta(${t.id})" style="flex:1; border:1px solid #ddd; border-radius:6px; padding:6px 8px; font-size:0.85rem;">
-                        <button class="btn btn-primary btn-small" onclick="agregarNotaDirecta(${t.id})">+</button>
-                    </div>
-                    ${notas.map(n => `<div style="border-top:1px solid #f0ebf7; padding:0.45rem 0; display:flex; gap:0.4rem; align-items:flex-start;">
-                        <button onclick="alternarNotaUsada(${t.id},${n.id})" title="${n.usada ? 'Marcar disponible' : 'Marcar usada'}" style="border:1px solid ${n.usada ? '#43A047' : '#cfc3e3'}; background:${n.usada ? '#43A047' : 'white'}; color:white; border-radius:5px; width:20px; height:20px; font-size:0.7rem; cursor:pointer; flex-shrink:0; margin-top:1px;">${n.usada ? '✓' : ''}</button>
-                        <div style="flex:1; font-size:0.88rem; ${n.usada ? 'color:#999; text-decoration:line-through;' : ''}">${escIdea(n.texto)}</div>
-                        ${n.usada ? '' : `<button onclick="notaAAccion(${t.id},${n.id},'pendiente')" title="Llevar a pendiente" style="border:1px solid #cfc3e3; background:white; border-radius:6px; font-size:0.72rem; padding:2px 6px; cursor:pointer; color:var(--purple);">📌</button>
-                        <button onclick="notaAAccion(${t.id},${n.id},'proyecto')" title="Llevar a proyecto" style="border:1px solid #cfc3e3; background:white; border-radius:6px; font-size:0.72rem; padding:2px 6px; cursor:pointer; color:var(--purple);">🛠️</button>`}
-                        <button onclick="eliminarNota(${t.id},${n.id})" aria-label="Borrar nota" style="border:none; background:none; color:#c62828; cursor:pointer;">×</button>
-                    </div>`).join('')}
-                </details>`;
-            });
-            return html;
-        }
-
-        function renderizarIdeas() {
-            if (!IDEA_PESTANAS) return; // aún cargando
-            actualizarInsigniaIdeas();
-            const cont = document.getElementById('ideasContenido');
-            if (!cont) return;
-            const todas = ideasLista();
-            const cuenta = f => f === 'notas' ? tarjetasLista().reduce((n, t) => n + t.notas.filter(x => !x.usada).length, 0)
-                : f === 'archivo' ? todas.filter(i => i.estado === 'procesada' || i.estado === 'soltada').length
-                : todas.filter(i => i.estado === f).length;
-            document.getElementById('ideasFiltros').innerHTML = IDEA_PESTANAS.map(e => `<button onclick="filtrarIdeas('${e.id}')" style="border:1.5px solid var(--purple); background:${ideasPestana === e.id ? 'var(--purple)' : 'white'}; color:${ideasPestana === e.id ? 'white' : 'var(--purple)'}; border-radius:18px; padding:5px 11px; font-size:0.82rem; cursor:pointer;">${e.label} (${cuenta(e.id)})</button>`).join('');
-            const q = (document.getElementById('ideasBuscar')?.value || '').trim().toLowerCase();
-            if (ideasPestana === 'notas') { cont.innerHTML = htmlTarjetasNotas(q); return; }
-
-            let lista = todas.filter(i => ideasPestana === 'archivo' ? (i.estado === 'procesada' || i.estado === 'soltada') : i.estado === ideasPestana);
-            if (q) lista = lista.filter(i => i.texto.toLowerCase().includes(q));
-            lista = lista.slice().sort((a, b) => ideasPestana === 'bandeja'
-                ? new Date(a.creado) - new Date(b.creado)
-                : new Date(b.actualizado || b.creado) - new Date(a.actualizado || a.creado));
-            const vacios = {
-                bandeja: '✨ Tu mente está liviana. Toca 💡 cuando se te ocurra algo.',
-                madurando: 'Aquí esperan tranquilas las ideas que todavía no decides.',
-                archivo: 'Aquí queda lo que ya ordenaste y lo que soltaste.'
-            };
-            if (!lista.length) { cont.innerHTML = `<div style="text-align:center; color:#888; padding:1.5rem 0.5rem;">${vacios[ideasPestana]}</div>`; return; }
-            let intro = '';
-            if (ideasPestana === 'bandeja') intro = `<p style="font-size:0.82rem; color:#666; margin-bottom:0.6rem;">Elige qué es cada cosa y se abre su camino. Sin apuro.</p>`;
-            cont.innerHTML = intro + lista.map(htmlTarjetaIdea).join('');
-        }
-
-        // ===================== TAREAS REPETITIVAS (no son hábitos: si no se hacen, quedan pendientes) =====================
-        var MESES_SER = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
-        function fechaCorta(d) { return d.getDate() + ' ' + MESES_SER[d.getMonth()].slice(0, 3); }
-        function inicioPeriodoActual(t) {
-            const d = new Date(); d.setHours(0, 0, 0, 0);
-            if (t.frecuencia === 'mensual') d.setDate(1);
-            if (t.frecuencia === 'semanal') d.setDate(d.getDate() - ((d.getDay() + 6) % 7));
-            return fechaHoraLocal(d).slice(0, 10);
-        }
-        function ocurrenciasTarea(t, desdeStr, hastaStr) {
-            const res = [];
-            const desde = new Date(desdeStr + 'T00:00:00'), hasta = new Date(hastaStr + 'T00:00:00');
-            const inicio = new Date((t.fechaInicio || desdeStr) + 'T00:00:00');
-            const d = new Date(Math.max(desde, inicio));
-            for (let k = 0; d <= hasta && k < 800; k++, d.setDate(d.getDate() + 1)) {
-                let toca = false;
-                if (t.frecuencia === 'diaria') toca = true;
-                else if (t.frecuencia === 'semanal') toca = (t.diasSemana && t.diasSemana.length ? t.diasSemana : [inicio.getDay()]).includes(d.getDay());
-                else if (t.frecuencia === 'mensual') {
-                    const ultimo = new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate();
-                    toca = d.getDate() === Math.min(inicio.getDate(), ultimo);
-                }
-                if (toca) res.push(new Date(d));
-            }
-            return res;
-        }
-        function etiquetaPeriodo(t, d) {
-            if (t.frecuencia === 'mensual') {
-                const m = new Date(d.getFullYear(), d.getMonth() - (t.periodoAnterior ? 1 : 0), 1);
-                return MESES_SER[m.getMonth()] + (m.getFullYear() !== new Date().getFullYear() ? ' ' + m.getFullYear() : '');
-            }
-            if (t.frecuencia === 'semanal' && (t.diasSemana || []).length <= 1) {
-                const l = new Date(d); l.setDate(l.getDate() - ((l.getDay() + 6) % 7));
-                return 'semana del ' + fechaCorta(l);
-            }
-            return fechaCorta(d);
-        }
-        function generarTareasRepetitivas() {
-            const lista = tareasRepLista();
-            if (!lista.length) return false;
-            const hasta = new Date(); hasta.setDate(hasta.getDate() + 14);
-            const hastaStr = fechaHoraLocal(hasta).slice(0, 10);
-            let cambios = false;
-            lista.forEach(t => {
-                t.periodosGenerados = t.periodosGenerados || [];
-                ocurrenciasTarea(t, t.tareaDesde || t.fechaInicio || hoyLocal(), hastaStr).forEach(d => {
-                    const clave = fechaHoraLocal(d).slice(0, 10);
-                    if (t.periodosGenerados.includes(clave)) return;
-                    t.periodosGenerados.push(clave);
-                    appData.actividades.push(actividadBase({
-                        nombre: `${t.nombre} – ${etiquetaPeriodo(t, d)}`,
-                        fecha: `${clave}T${t.hora || '09:00'}`,
-                        duracion: t.duracion || 30, unidad: t.unidad || 'min', tipo: t.tipo || 'laboral',
-                        proyectoId: t.proyectoId || null, metaIds: [...(t.metaIds || [])],
-                        tareaRepId: t.id, periodoClave: clave
-                    }));
-                    cambios = true;
-                });
-            });
-            return cambios;
-        }
-        function nuevaTareaRepetitiva() {
-            abrirModalHabito();
-            const r = document.querySelector('input[name="habitoClase"][value="tarea"]');
-            if (r) { r.checked = true; actualizarClaseHabito(); }
-        }
-        function actualizarClaseHabito() {
-            const tarea = document.querySelector('input[name="habitoClase"]:checked')?.value === 'tarea';
-            const modo = document.getElementById('habitoModoAgendado')?.closest('.form-group');
-            if (modo) modo.style.display = tarea ? 'none' : '';
-            const per = document.getElementById('grupoPeriodoTarea');
-            if (per) per.style.display = tarea && document.getElementById('habitoFrecuencia').value === 'mensual' ? 'block' : 'none';
-            const t = document.getElementById('tituloModalHabito');
-            if (t && !document.getElementById('habitoId').value) t.textContent = tarea ? 'Nueva tarea repetitiva' : 'Nuevo Hábito';
-            const ay = document.getElementById('ayudaClaseHabito');
-            if (ay) ay.textContent = tarea
-                ? 'Si no la marcas, queda pendiente con su período (ej: "Subir LRE – octubre") hasta que la hagas.'
-                : 'Si un día no lo haces, ese día pasó: no se arrastra como pendiente.';
-        }
-        function eliminarTareaRep(id) {
-            const t = tareasRepLista().find(x => x.id === id);
-            if (!t || !confirm(`¿Borrar la tarea repetitiva "${t.nombre}"?\n\nLas que ya están en tu agenda se mantienen.`)) return;
-            appData.tareasRep = tareasRepLista().filter(x => x.id !== id);
-            guardarDatos(); renderizarTareasRep();
-        }
-        function renderizarTareasRep() {
-            const cont = document.getElementById('listaTareasRep');
-            if (!cont) return;
-            const lista = tareasRepLista();
-            const frec = t => t.frecuencia === 'diaria' ? 'Diaria' : t.frecuencia === 'semanal' ? 'Semanal' : 'Mensual';
-            cont.innerHTML = `<div style="display:flex; justify-content:space-between; align-items:center; margin:1.2rem 0 0.4rem;">
-                    <h3 style="color:var(--purple); font-size:1rem; margin:0;">🔁 Tareas repetitivas</h3>
-                    <button class="btn btn-primary btn-small" onclick="nuevaTareaRepetitiva()">+ Nueva</button>
-                </div>
-                <p style="font-size:0.8rem; color:#888; margin-bottom:0.5rem;">A diferencia de los hábitos, si no las marcas quedan pendientes con su período.</p>
-                ${lista.length ? lista.map(t => {
-                    const pend = appData.actividades.filter(a => a.tareaRepId === t.id && !a.completada && a.fecha && new Date(a.fecha) <= new Date()).length;
-                    return `<div style="border:1px solid #e6def2; border-radius:10px; padding:0.6rem 0.75rem; margin-bottom:0.5rem; background:white; display:flex; justify-content:space-between; gap:0.5rem; align-items:center;">
-                        <div><div style="font-weight:600;">🔁 ${escIdea(t.nombre)}</div>
-                        <div style="font-size:0.75rem; color:#888;">${frec(t)}${t.hora ? ' · ' + t.hora : ''} · ${duracionTexto(t.duracion, t.unidad || 'min')}${pend ? ` · <span style="color:#c62828;">${pend} pendiente${pend > 1 ? 's' : ''}</span>` : ''}</div></div>
-                        <div style="display:flex; gap:3px;"><button class="btn btn-edit btn-small" onclick="abrirModalHabito(${t.id})">Editar</button><button class="btn btn-delete btn-small" onclick="eliminarTareaRep(${t.id})">🗑️</button></div>
-                    </div>`;
-                }).join('') : '<div style="font-size:0.85rem; color:#888; padding:0.4rem 0;">Aún no tienes tareas repetitivas. Puedes crear una o cambiar un hábito que en realidad es tarea (botón Editar del hábito).</div>'}`;
         }
 
         // SUPABASE
