@@ -791,6 +791,9 @@
         <button class="nav-tab" onclick="mostrarVista('condicionSistema')">🧩 Condición y sistema<span id="csInsignia"></span></button>
         <button class="nav-tab" onclick="mostrarVista('planificador')">🗓️ Planificador</button>
         <button class="nav-tab" onclick="mostrarVista('habitos')">⚡ Hábitos</button>
+        <button class="nav-tab" onclick="mostrarVista('ideas')">💡 Ideas</button>
+        <button class="nav-tab" onclick="mostrarVista('metas')">🧭 Metas</button>
+        <button class="nav-tab" onclick="mostrarVista('indicadores')">📈 Indicadores</button>
         <button class="nav-tab" onclick="mostrarVista('rituales')">🌟 Rituales</button>
         <button class="nav-tab" onclick="mostrarVista('rutinaPoder')">🌅 Rutina de Poder</button>
         <button class="nav-tab" onclick="mostrarVista('diario')">📓 Diario</button>
@@ -1102,6 +1105,10 @@
                 <div id="vistaHabitoLista">
                     <button class="btn btn-primary" onclick="abrirModalHabito()" style="margin-bottom:1rem;">+ Nuevo Hábito</button>
                     <div id="listaHabitos"></div>
+                    <h3 style="color:var(--purple); margin:1.8rem 0 0.6rem;">🔁 Tareas repetitivas</h3>
+                    <p style="font-size:0.85rem; color:#777; margin-bottom:0.6rem;">Pendientes que vuelven cada semana o mes. A diferencia de los hábitos, si no las marcas quedan como actividad pendiente con el período en el nombre.</p>
+                    <button class="btn btn-secondary" onclick="abrirModalTareaRep()" style="margin-bottom:1rem;">+ Nueva tarea repetitiva</button>
+                    <div id="listaTareasRep"></div>
                 </div>
                 <div id="vistaHabitoDashboard" style="display:none;">
                     <div class="stats-grid" id="habitosDashStats"></div>
@@ -1112,6 +1119,31 @@
                     </div>
                     <div id="habitosDashLista"></div>
                 </div>
+            </div>
+        </div>
+
+        <!-- IDEAS -->
+        <div id="ideas" class="view">
+            <div class="card">
+                <h2 class="card-title">💡 Ideas</h2>
+                <button class="btn btn-secondary btn-small" style="margin-bottom:1rem;" onclick="abrirEmpezarAnio()">🌟 Empezar el año limpia</button>
+                <div id="ideasContenido"></div>
+            </div>
+        </div>
+
+        <!-- METAS -->
+        <div id="metas" class="view">
+            <div class="card">
+                <h2 class="card-title">🧭 Metas</h2>
+                <div id="metasContenido"></div>
+            </div>
+        </div>
+
+        <!-- INDICADORES -->
+        <div id="indicadores" class="view">
+            <div class="card">
+                <h2 class="card-title">📈 Indicadores</h2>
+                <div id="indContenido"></div>
             </div>
         </div>
 
@@ -1368,8 +1400,13 @@
                 </div>
 
                 <div class="form-group">
-                    <label class="form-label">Fecha Límite *</label>
-                    <input type="date" class="form-input" id="proyectoFecha" required>
+                    <label class="form-label">Fecha Límite <span style="font-weight:400; color:#888; font-size:0.85rem;">(opcional)</span></label>
+                    <input type="date" class="form-input" id="proyectoFecha">
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label">Aporta a mis metas (opcional)</label>
+                    <div id="proyectoMetas"></div>
                 </div>
 
                 <button type="submit" class="btn btn-primary">Guardar</button>
@@ -1449,6 +1486,25 @@
                     <select class="form-select" id="actividadRitual">
                         <option value="">Sin ritual</option>
                     </select>
+                </div>
+
+                <div class="form-group">
+                    <label style="display:flex; align-items:center; gap:0.5rem; cursor:pointer; font-size:0.95rem;">
+                        <input type="checkbox" id="actividadPrioridadDia"> ⭐ Es una de mis prioridades del día (máx. 3, que sumen 3 horas)
+                    </label>
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label">¿Cómo te fue? <span style="font-weight:400; color:#888; font-size:0.85rem;">(tus colores)</span></label>
+                    <select class="form-select" id="actividadResultado">
+                        <option value="">Normal (según si la marqué hecha y a qué hora)</option>
+                        <option value="parcial">🟨 Realizada, pero no 100% como quería</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label">Aporta a mis metas (opcional)</label>
+                    <div id="actividadMetas"></div>
                 </div>
 
                 <div class="form-group">
@@ -1618,8 +1674,103 @@
                     </select>
                 </div>
 
+                <div class="form-group">
+                    <label class="form-label">Meta por semana (opcional)</label>
+                    <select class="form-select" id="habitoObjTipo" onchange="habitoObjActualizar()">
+                        <option value="">No, uso los días de arriba</option>
+                        <option value="veces">Cumplirlo N veces por semana (cualquier día)</option>
+                        <option value="cantidad">Llegar a una cantidad por semana (ej. 25 personas)</option>
+                    </select>
+                    <div id="habitoObjDetalle" style="display:none; margin-top:0.5rem;">
+                        <input type="number" step="any" min="1" class="form-input" id="habitoObjValor" placeholder="¿Cuántas?" inputmode="decimal">
+                        <div id="habitoObjUnidadGrupo" style="display:none; margin-top:0.4rem;"><input type="text" class="form-input" id="habitoObjUnidad" placeholder="¿De qué? (personas, km…)"></div>
+                        <small style="color:#888; display:block; margin-top:0.25rem;">Si no eliges días arriba, aparece todos los días y tú marcas los que cumples.</small>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label">Aporta a mis metas (opcional)</label>
+                    <div id="habitoMetas"></div>
+                </div>
+
                 <button type="submit" class="btn btn-primary">Guardar</button>
             </form>
+        </div>
+    </div>
+
+    <!-- Modal Meta -->
+    <div id="modalMeta" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 class="modal-title" id="tituloModalMeta">Nueva meta</h2>
+                <button class="close-btn" onclick="cerrarModal('modalMeta')">&times;</button>
+            </div>
+            <form id="formMeta" onsubmit="guardarMeta(event)" novalidate>
+                <input type="hidden" id="metaId">
+                <div class="form-group"><label class="form-label">Nombre de la meta *</label><input type="text" class="form-input" id="metaNombre" placeholder="Ej: Pesar 55 kg"></div>
+                <div class="form-group"><label class="form-label">¿Qué se mide? <span style="font-weight:400;color:#888;font-size:0.85rem;">(opcional)</span></label><input type="text" class="form-input" id="metaMedida" placeholder="Ej: Kilos, Kilómetros, Ingresos"></div>
+                <div class="form-group"><label class="form-label">Unidad <span style="font-weight:400;color:#888;font-size:0.85rem;">(opcional)</span></label><input type="text" class="form-input" id="metaUnidad" placeholder="Kg, Km, $"></div>
+                <div class="form-group"><label class="form-label">Valor de inicio</label><input type="number" step="any" inputmode="decimal" class="form-input" id="metaInicial"></div>
+                <div class="form-group"><label class="form-label">Valor actual</label><input type="number" step="any" inputmode="decimal" class="form-input" id="metaActual"></div>
+                <div class="form-group"><label class="form-label">Objetivo</label><input type="number" step="any" inputmode="decimal" class="form-input" id="metaObjetivo"></div>
+                <div class="form-group"><label class="form-label">Fecha límite</label><input type="date" class="form-input" id="metaFecha"></div>
+                <div id="metaError" style="display:none;background:#FFF3E0;color:#E65100;border-radius:8px;padding:0.6rem;margin-bottom:0.8rem;font-size:0.88rem;"></div>
+                <button type="submit" class="btn btn-primary">Guardar</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal Tarea repetitiva -->
+    <div id="modalTareaRep" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 class="modal-title" id="tituloModalTareaRep">Nueva tarea repetitiva</h2>
+                <button class="close-btn" onclick="cerrarModal('modalTareaRep')">&times;</button>
+            </div>
+            <form id="formTareaRep" onsubmit="guardarTareaRep(event)" novalidate>
+                <input type="hidden" id="trId">
+                <div class="form-group"><label class="form-label">Nombre *</label><input type="text" class="form-input" id="trNombre" placeholder="Ej: Subir LRE"></div>
+                <div class="form-group"><label class="form-label">Se repite</label>
+                    <select class="form-select" id="trFrecuencia" onchange="trActualizarFrecuencia()"><option value="semanal">Cada semana</option><option value="mensual">Cada mes</option></select></div>
+                <div class="form-group" id="trGrupoSemana"><label class="form-label">Días</label>
+                    <div class="week-days-selector" id="trDias">
+                        <input type="checkbox" class="day-checkbox" id="trd1" value="1"><label class="day-label" for="trd1">Lun</label>
+                        <input type="checkbox" class="day-checkbox" id="trd2" value="2"><label class="day-label" for="trd2">Mar</label>
+                        <input type="checkbox" class="day-checkbox" id="trd3" value="3"><label class="day-label" for="trd3">Mié</label>
+                        <input type="checkbox" class="day-checkbox" id="trd4" value="4"><label class="day-label" for="trd4">Jue</label>
+                        <input type="checkbox" class="day-checkbox" id="trd5" value="5"><label class="day-label" for="trd5">Vie</label>
+                        <input type="checkbox" class="day-checkbox" id="trd6" value="6"><label class="day-label" for="trd6">Sáb</label>
+                        <input type="checkbox" class="day-checkbox" id="trd0" value="0"><label class="day-label" for="trd0">Dom</label>
+                    </div></div>
+                <div class="form-group" id="trGrupoMes" style="display:none;"><label class="form-label">Día del mes</label><input type="number" min="1" max="31" class="form-input" id="trDiaMes" inputmode="numeric"></div>
+                <div class="form-group"><label class="form-label">Hora (opcional)</label><input type="time" class="form-input" id="trHora"></div>
+                <div class="form-group"><label class="form-label">Duración *</label>
+                    <div style="display:flex;gap:0.5rem;"><input type="number" step="any" min="0.01" class="form-input" id="trDuracion" style="flex:1;" inputmode="decimal"><select class="form-select" id="trUnidad" style="width:90px;"><option value="min">min</option><option value="h">h</option></select></div></div>
+                <div class="form-group"><label class="form-label">Empieza a contar desde</label><input type="date" class="form-input" id="trDesde"></div>
+                <div class="form-group"><label style="display:flex;align-items:center;gap:0.5rem;cursor:pointer;font-size:0.9rem;"><input type="checkbox" id="trPeriodoAnterior"> Se refiere al período anterior (ej. en diciembre subo la LRE de noviembre)</label></div>
+                <div class="form-group"><label class="form-label">Tipo de actividad</label>
+                    <div style="display:flex;gap:1.5rem;margin-top:0.25rem;"><label style="display:flex;align-items:center;gap:0.5rem;"><input type="radio" name="trTipo" value="laboral" checked> 💼 Laboral</label><label style="display:flex;align-items:center;gap:0.5rem;"><input type="radio" name="trTipo" value="recreativa"> 🎨 Recreativa</label></div></div>
+                <div class="form-group"><label class="form-label">Proyecto (opcional)</label><select class="form-select" id="trProyecto"></select></div>
+                <div class="form-group"><label class="form-label">Aporta a mis metas (opcional)</label><div id="trMetas"></div></div>
+                <div id="trError" style="display:none;background:#FFF3E0;color:#E65100;border-radius:8px;padding:0.6rem;margin-bottom:0.8rem;font-size:0.88rem;"></div>
+                <button type="submit" class="btn btn-primary">Guardar</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal elegir tarjeta -->
+    <div id="modalElegirTarjeta" class="modal">
+        <div class="modal-content">
+            <div class="modal-header"><h2 class="modal-title">🗂️ ¿En qué tarjeta la guardo?</h2><button class="close-btn" onclick="cerrarModal('modalElegirTarjeta')">&times;</button></div>
+            <div id="elegirTarjetaLista"></div>
+        </div>
+    </div>
+
+    <!-- Modal empezar el año -->
+    <div id="modalEmpezarAnio" class="modal">
+        <div class="modal-content">
+            <div class="modal-header"><h2 class="modal-title">🌟 Empezar el año limpia</h2><button class="close-btn" onclick="cerrarModal('modalEmpezarAnio')">&times;</button></div>
+            <div id="empezarContenido"></div>
         </div>
     </div>
 
@@ -2030,6 +2181,10 @@
             proyectos: [],
             actividades: [],
             habitos: [],
+            ideas: [],
+            metas: [],
+            tarjetas: [],
+            tareasRep: [],
             diario: [],
             rituales: RITUALES_DEFAULT,
             rutinasPoder: RUTINA_PODER_DEFAULT,
@@ -2580,6 +2735,7 @@
                     tiempo: document.getElementById('proyectoTiempo').value
                 },
                 fechaLimite: document.getElementById('proyectoFecha').value,
+                metaIds: (typeof leerMetasChecks === 'function' ? leerMetasChecks('proyectoMetas') : []),
                 creado: new Date().toISOString()
             };
             const padreVal = parseInt(document.getElementById('proyectoPadre').value);
@@ -2615,7 +2771,7 @@
                 const nHijos = appData.proyectos.filter(x => x.padreId === p.id).length;
                 const actividades = appData.actividades.filter(a => a.proyectoId === p.id).sort((a,b) => new Date(a.fecha) - new Date(b.fecha));
                 const completadas = actividades.filter(a => a.completada);
-                const pendientes = actividades.filter(a => !a.completada);
+                const pendientes = actividades.filter(a => !(a.completada||a.anulada));
                 
                 return `
                     <div class="task-item" style="${nivel ? `margin-left:${Math.min(nivel,4) * 1.2}rem; border-left:4px solid var(--purple);` : ''}">
@@ -2624,7 +2780,7 @@
                                 ${padre ? `<p style="font-size:0.75rem; color:#888; margin-bottom:0.2rem;">↳ Subproyecto de ${String(padre.nombre).replace(/</g,'&lt;')}</p>` : ''}
                                 <h3 style="color: var(--purple); margin-bottom: 0.5rem;">${p.nombre}</h3>
                                 ${nHijos ? `<p style="font-size:0.8rem; color:#888;">Contiene ${nHijos} subproyecto${nHijos>1?'s':''}</p>` : ''}
-                                <p style="font-size: 0.9rem; color: #666;">Límite: ${new Date(p.fechaLimite + 'T00:00:00').toLocaleDateString('es-CL')}</p>
+                                ${p.fechaLimite ? `<p style="font-size: 0.9rem; color: #666;">Límite: ${new Date(p.fechaLimite + 'T00:00:00').toLocaleDateString('es-CL')}</p>` : ''}
                                 ${p.smart.especifica ? `<p style="margin-top: 0.5rem; font-size: 0.85rem;"><strong>E:</strong> ${p.smart.especifica}</p>` : ''}
                                 ${p.smart.medible ? `<p style="font-size: 0.85rem;"><strong>M:</strong> ${p.smart.medible}</p>` : ''}
                             </div>
@@ -2730,6 +2886,9 @@
                 limitacion: document.getElementById('actividadLimitacion').value,
                 necesito: document.getElementById('actividadNecesito').value,
                 subtareas: [...subtareasTemp],
+                metaIds: (typeof leerMetasChecks === 'function' ? leerMetasChecks('actividadMetas') : []),
+                prioridadDia: !!(document.getElementById('actividadPrioridadDia') && document.getElementById('actividadPrioridadDia').checked),
+                resultado: (document.getElementById('actividadResultado') ? document.getElementById('actividadResultado').value : ''),
                 completada: id ? (appData.actividades.find(a => a.id === parseInt(id))?.completada || false) : false,
                 origenPlanificador: id ? !!(appData.actividades.find(a => a.id === parseInt(id))?.origenPlanificador) : false,
                 color: id ? (appData.actividades.find(a => a.id === parseInt(id))?.color || null) : null,
@@ -2867,7 +3026,7 @@
             const sinFechaFiltro = document.getElementById('filtroSinFecha').checked;
 
             if (sinFechaFiltro) {
-                actividades = actividades.filter(a => !a.fecha && !a.completada);
+                actividades = actividades.filter(a => !a.fecha && !(a.completada||a.anulada));
             } else {
                 if (fechaDesdeFiltro) actividades = actividades.filter(a => a.fecha >= fechaDesdeFiltro);
                 if (fechaHastaFiltro) actividades = actividades.filter(a => a.fecha <= fechaHastaFiltro + 'T23:59');
@@ -2975,9 +3134,22 @@
                 creado: idExistente ? (appData.habitos.find(h => h.id === parseInt(idExistente))?.creado || new Date().toISOString()) : new Date().toISOString()
             };
 
+            habito.metaIds = leerMetasChecks('habitoMetas');
+            const objTipo = document.getElementById('habitoObjTipo').value;
+            if (objTipo) {
+                habito.objetivoSemanal = { tipo: objTipo, valor: parseFloat(String(document.getElementById('habitoObjValor').value).replace(',', '.')) || 1 };
+                if (objTipo === 'cantidad') habito.objetivoSemanal.unidad = document.getElementById('habitoObjUnidad').value.trim();
+                habito.frecuencia = 'semanal';
+                if (!habito.diasSemana.length) habito.diasSemana = [0, 1, 2, 3, 4, 5, 6];
+            }
             if (idExistente) {
                 const index = appData.habitos.findIndex(h => h.id === parseInt(idExistente));
-                if (index >= 0) appData.habitos[index] = habito;
+                if (index >= 0) {
+                    const previo = appData.habitos[index];
+                    const fusion = Object.assign({}, previo, habito);
+                    if (!objTipo) delete fusion.objetivoSemanal;
+                    appData.habitos[index] = fusion;
+                }
             } else {
                 appData.habitos.push(habito);
             }
@@ -3351,7 +3523,7 @@
                     tipo: 'actividad', id: a.id, nombre: a.nombre,
                     inicio: getMinutosDelDia(new Date(a.fecha).toTimeString().substring(0, 5)),
                     duracion: Math.max(5, Math.round(duracionAHoras(a.duracion, a.unidad || 'h') * 60)),
-                    tipoActividad: a.tipo, completado: !!a.completada,
+                    tipoActividad: a.tipo, completado: !!(a.completada||a.anulada),
                     origenPlanificador: !!a.origenPlanificador, color: a.color || null
                 }))
             ].sort((a, b) => a.inicio - b.inicio || a.duracion - b.duracion);
@@ -4522,7 +4694,7 @@
             const proyectoId = ganttProyectoActualId();
             if (!proyectoId) return;
             const d = ganttPlanDe(proyectoId).dias[fecha] || {};
-            const pendientes = actsDelDiaGantt(proyectoId, fecha).filter(a => !a.completada);
+            const pendientes = actsDelDiaGantt(proyectoId, fecha).filter(a => !(a.completada||a.anulada));
             ganttCondBorrador = {
                 fecha,
                 accion: pendientes.length === 1 ? pendientes[0].nombre : '',
@@ -4841,7 +5013,7 @@
             } else if (ganttSubvista === 'hoy') {
                 const cont = document.getElementById('ganttHoyContenido');
                 const hoy = new Date(); hoy.setHours(0,0,0,0);
-                const atrasadas = actsProyecto.filter(a => { const f = new Date(a.fecha); f.setHours(0,0,0,0); return f < hoy && !a.completada; });
+                const atrasadas = actsProyecto.filter(a => { const f = new Date(a.fecha); f.setHours(0,0,0,0); return f < hoy && !(a.completada||a.anulada); });
                 const deHoy = actsProyecto.filter(a => { const f = new Date(a.fecha); f.setHours(0,0,0,0); return f.getTime() === hoy.getTime(); });
                 const panel = ganttPanelDia(proyectoId, hoyLocal(), deHoy);
                 let html = '';
@@ -4885,7 +5057,7 @@
         }
 
         function renderizarAgendaSinAgendar(contenedor) {
-            const items = appData.actividades.filter(a => !a.fecha && !a.completada)
+            const items = appData.actividades.filter(a => !a.fecha && !(a.completada||a.anulada))
                 .sort((a, b) => new Date(a.creado || 0) - new Date(b.creado || 0));
 
             if (items.length === 0) {
@@ -4991,8 +5163,8 @@
             };
 
             items.sort((a, b) => {
-                const aAtras = esAtrasado(a) ? 0 : 1;
-                const bAtras = esAtrasado(b) ? 0 : 1;
+                const aAtras = esAtrasado(a) ? 1 : 0;
+                const bAtras = esAtrasado(b) ? 1 : 0;
                 if (aAtras !== bAtras) return aAtras - bAtras;
                 return a._min - b._min;
             });
@@ -5315,7 +5487,7 @@
         }
 
         function htmlPanelSinAgendar(fechaSugeridaStr) {
-            const items = appData.actividades.filter(a => !a.fecha && !a.completada)
+            const items = appData.actividades.filter(a => !a.fecha && !(a.completada||a.anulada))
                 .sort((a, b) => new Date(a.creado || 0) - new Date(b.creado || 0));
             if (items.length === 0) return '';
             const sugerida = (fechaSugeridaStr || hoyLocal()) + 'T09:00';
@@ -5711,7 +5883,7 @@
             const completadas = appData.actividades.filter(a => a.completada).length;
             const pendientes = total - completadas;
             const atrasadas = appData.actividades.filter(a => actividadEstaAtrasada(a)).length;
-            const sinAgendar = appData.actividades.filter(a => !a.fecha && !a.completada).length;
+            const sinAgendar = appData.actividades.filter(a => !a.fecha && !(a.completada||a.anulada)).length;
 
             document.getElementById('statsGrid').innerHTML = `
                 <div class="stat-card">
@@ -5755,7 +5927,7 @@
             // POR AGENDAR
             const listaSinAgendar = document.getElementById('listaSinAgendar');
             if (listaSinAgendar) {
-                const sinAgendarItems = appData.actividades.filter(a => !a.fecha && !a.completada)
+                const sinAgendarItems = appData.actividades.filter(a => !a.fecha && !(a.completada||a.anulada))
                     .sort((a, b) => new Date(a.creado || 0) - new Date(b.creado || 0));
                 if (sinAgendarItems.length === 0) {
                     listaSinAgendar.innerHTML = '<p style="text-align:center; color:var(--green);">✅ Todo está agendado</p>';
@@ -5812,7 +5984,7 @@
             const hoy = new Date();
             const paraHoy = appData.actividades.filter(a => {
                 const actFecha = new Date(a.fecha);
-                return actFecha.toDateString() === hoy.toDateString() && !a.completada;
+                return actFecha.toDateString() === hoy.toDateString() && !(a.completada||a.anulada);
             }).sort((a, b) => new Date(a.fecha) - new Date(b.fecha));
 
             const listaParaHoy = document.getElementById('listaParaHoy');
@@ -5845,7 +6017,7 @@
 
             const estaSemana = appData.actividades.filter(a => {
                 const actFecha = new Date(a.fecha);
-                return actFecha >= inicioSemana && actFecha <= finSemana && !a.completada;
+                return actFecha >= inicioSemana && actFecha <= finSemana && !(a.completada||a.anulada);
             }).sort((a, b) => new Date(a.fecha) - new Date(b.fecha));
 
             const listaEstaSemana = document.getElementById('listaEstaSemana');
@@ -6461,7 +6633,7 @@
                     return `<label style="display:flex;align-items:center;gap:0.6rem;padding:0.4rem 0;cursor:pointer;font-size:0.9rem;">
                         <input type="checkbox" ${hecho ? 'checked' : ''} onchange="toggleHabitoInneg(${h.id}, this.checked)"
                             style="width:18px;height:18px;accent-color:var(--purple);cursor:pointer;">
-                        <span style="text-decoration:${hecho?'line-through':'none'};color:${hecho?'#aaa':'inherit'};">${h.nombre}</span>
+                        <span style="text-decoration:${hecho?'line-through':'none'};color:${hecho?'#aaa':'inherit'};">${h.nombre}${typeof textoProgresoSemanal === 'function' ? textoProgresoSemanal(h, fecha) : ''}</span>
                     </label>`;
                 }).join('')}
             </div>`;
@@ -6878,7 +7050,7 @@
                 esc(e.agradezco),
                 esc(e.reflexion)
             ].join(',')).join('\n');
-            const blob = new Blob(['﻿' + header + rows], {type:'text/csv;charset=utf-8;'});
+            const blob = new Blob(['' + header + rows], {type:'text/csv;charset=utf-8;'});
             const url = URL.createObjectURL(blob);
             const a = document.createElement('a');
             a.href = url; a.download = `diario-ser-${hoyLocal()}.csv`;
@@ -7241,7 +7413,7 @@
                 Object.keys(porArea).forEach(ar => {
                     const lista = porArea[ar];
                     const pasadas = lista.filter(a => fechaA(a) < hoy && fechaA(a) >= desde);
-                    const vencidas = pasadas.filter(a => !a.completada);
+                    const vencidas = pasadas.filter(a => !(a.completada||a.anulada));
                     if (vencidas.length >= 3 || (vencidas.length >= 2 && pasadas.length && vencidas.length / pasadas.length >= 0.6)) {
                         patrones.push({
                             id: 'etapa_' + p.id + '_' + csNorm(ar).replace(/\W+/g, '_'), tipo: 'etapa', categoria: null, icono: '📍',
@@ -7287,7 +7459,7 @@
                 const sem = {};
                 Object.keys(porDia).forEach(f => {
                     const wd = new Date(f + 'T00:00:00').getDay();
-                    const sinTerminar = porDia[f].some(a => !a.completada) && !(dias[f] && dias[f].estado === 'completado');
+                    const sinTerminar = porDia[f].some(a => !(a.completada||a.anulada)) && !(dias[f] && dias[f].estado === 'completado');
                     sem[wd] = sem[wd] || { total: 0, falla: 0, fechas: [] };
                     sem[wd].total++; if (sinTerminar) { sem[wd].falla++; sem[wd].fechas.push(f); }
                 });
@@ -7298,7 +7470,7 @@
                             id: 'dsem_' + p.id + '_' + wd, tipo: 'diasemana', categoria: null, icono: '🗓️',
                             titulo: `Los ${['domingos', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábados'][wd]} casi nunca se cumplen`,
                             detalle: `${s.falla} de ${s.total} · ${p.nombre}`, fuerza: s.falla * 2, proyectoId: p.id, etapas: [],
-                            evidencia: s.fechas.slice(-8).reverse().map(f => ({ fecha: f, donde: 'Día sin terminar', texto: porDia[f].filter(a => !a.completada).map(a => a.nombre).join(', ') })),
+                            evidencia: s.fechas.slice(-8).reverse().map(f => ({ fecha: f, donde: 'Día sin terminar', texto: porDia[f].filter(a => !(a.completada||a.anulada)).map(a => a.nombre).join(', ') })),
                             accion: 'Lo planificado para los ' + GANTT_DIAS_SEM[wd], ocurrio: `En ${s.falla} de ${s.total} ${GANTT_DIAS_SEM[wd]} quedó algo sin hacer.`
                         });
                     }
@@ -7796,5 +7968,992 @@
             });
         }
     </script>
+<script>
+/* ===================================================================
+   AGENDA SER · MÓDULO 2027
+   Ideas · Tarjetas · Metas · Tareas repetitivas · Indicadores · Empezar el año
+   =================================================================== */
+(function () {
+    'use strict';
+    const MESES = ['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
+    const MESES_C = ['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];
+    const DIAS_C = ['Dom','Lun','Mar','Mié','Jue','Vie','Sáb'];
+
+    // ---------- utilidades ----------
+    const esc = s => String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    const pad = n => String(n).padStart(2, '0');
+    const ymd = d => d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
+    const pd = s => new Date(s + 'T00:00:00');
+    const hoyStr = () => ymd(new Date());
+    const sumaDias = (d, n) => { const x = new Date(d); x.setDate(x.getDate() + n); return x; };
+    const lunesDe = d => { const x = new Date(d); x.setHours(0, 0, 0, 0); x.setDate(x.getDate() - ((x.getDay() + 6) % 7)); return x; };
+    const fmtNum = n => (n == null || isNaN(n)) ? '–' : Number(n).toLocaleString('es-CL', { maximumFractionDigits: 1 });
+    const nuevoId = () => Date.now() + Math.floor(Math.random() * 1000);
+    const $ = id => document.getElementById(id);
+
+    function asegurar() {
+        ['ideas', 'metas', 'tarjetas', 'tareasRep'].forEach(k => { if (!Array.isArray(appData[k])) appData[k] = []; });
+    }
+    function irAVista(v) {
+        const b = document.querySelector('.nav-tab[onclick*="\'' + v + '\'"]');
+        if (b) b.click();
+    }
+    function aviso(msg) {
+        let t = $('toastM27');
+        if (!t) {
+            t = document.createElement('div'); t.id = 'toastM27';
+            t.style.cssText = 'position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#4B168E;color:#fff;padding:0.7rem 1.1rem;border-radius:12px;z-index:9999;font-size:0.9rem;max-width:90%;text-align:center;box-shadow:0 6px 20px rgba(0,0,0,.25);display:none;';
+            document.body.appendChild(t);
+        }
+        t.textContent = msg; t.style.display = 'block';
+        clearTimeout(t._h); t._h = setTimeout(() => { t.style.display = 'none'; }, 3200);
+    }
+    function diarioDe(f) { return (appData.diario || []).find(e => e.fecha === f); }
+
+    // ---------- registro de hábitos (mira las dos listas: la del hábito y la del Diario) ----------
+    function registroHabito(h, f) {
+        const e = diarioDe(f);
+        const hecho = !!(h.completados && h.completados[f]) || !!(e && e.habitosInneg && e.habitosInneg[h.id]);
+        let cant = null;
+        if (h.cantidades && h.cantidades[f] != null) cant = Number(h.cantidades[f]);
+        else if (e && e.habitosCant && e.habitosCant[h.id] != null) cant = Number(e.habitosCant[h.id]);
+        return { hecho, cant };
+    }
+    function habitoActivoEn(h, d) {
+        if (d < pd(h.fechaInicio || '2000-01-01')) return false;
+        if (h.fechaFin && d > pd(h.fechaFin)) return false;
+        return true;
+    }
+    function habitoAplica(h, d) {
+        if (!habitoActivoEn(h, d)) return false;
+        if (h.frecuencia === 'diaria') return true;
+        if (h.frecuencia === 'semanal') return (h.diasSemana || []).includes(d.getDay());
+        if (h.frecuencia === 'mensual') return d.getDate() === pd(h.fechaInicio).getDate();
+        return false;
+    }
+    // progreso de una semana (lunes a domingo) para hábitos con meta semanal
+    function progresoSemana(h, lunes) {
+        const os = h.objetivoSemanal; if (!os) return null;
+        let veces = 0, cantidad = 0;
+        for (let i = 0; i < 7; i++) {
+            const f = ymd(sumaDias(lunes, i)); const r = registroHabito(h, f);
+            if (r.hecho) { veces++; cantidad += (r.cant != null ? r.cant : 0); }
+        }
+        const logrado = os.tipo === 'cantidad' ? cantidad : veces;
+        return { logrado, meta: Number(os.valor) || 1, ok: logrado >= (Number(os.valor) || 1) };
+    }
+    function textoProgresoSemanal(h, fecha) {
+        if (!h.objetivoSemanal) return '';
+        const p = progresoSemana(h, lunesDe(pd(fecha)));
+        const u = h.objetivoSemanal.tipo === 'cantidad' ? (' ' + (h.objetivoSemanal.unidad || '')) : (p.meta === 1 ? ' vez' : ' veces');
+        return ' <span style="font-size:0.78rem;color:' + (p.ok ? '#2E7D32' : '#888') + ';">· ' + fmtNum(p.logrado) + ' de ' + fmtNum(p.meta) + u + ' esta semana' + (p.ok ? ' ✓' : '') + '</span>';
+    }
+    window.textoProgresoSemanal = textoProgresoSemanal;
+
+    function pedirCantidad(h) {
+        const u = (h.objetivoSemanal && h.objetivoSemanal.unidad) || 'unidades';
+        const r = window.prompt('¿Cuántas ' + u + ' hoy? (' + h.nombre + ')', '1');
+        if (r === null) return null;
+        const n = parseFloat(String(r).replace(',', '.'));
+        return (n > 0) ? n : null;
+    }
+
+    // ===================================================================
+    //  IDEAS Y TARJETAS
+    // ===================================================================
+    let filtroIdeas = 'bandeja';
+    window.ideasFiltro = function (f) { filtroIdeas = f; renderizarIdeas(); };
+
+    window.ideaAgregar = function () {
+        const inp = $('ideaNueva'); if (!inp) return;
+        const txt = inp.value.trim(); if (!txt) return;
+        asegurar();
+        appData.ideas.unshift({ id: nuevoId(), texto: txt, creado: new Date().toISOString(), estado: 'bandeja' });
+        inp.value = ''; guardarDatos(); renderizarIdeas(); inp.focus();
+    };
+    window.ideaTecla = function (e) { if (e.key === 'Enter') { e.preventDefault(); window.ideaAgregar(); } };
+
+    function marcarIdeaProcesada(id, destino, detalle) {
+        const i = appData.ideas.find(x => x.id === id); if (!i) return;
+        i.estado = 'procesada'; i.destino = destino; i.destinoDetalle = detalle || i.texto; i.actualizado = new Date().toISOString();
+    }
+    let ideaPendiente = null; // idea que espera a que se guarde su formulario
+    window.ideaA = function (id, destino) {
+        asegurar();
+        const i = appData.ideas.find(x => x.id === id); if (!i) return;
+        if (destino === 'pendiente') {
+            ideaPendiente = { id, destino, modal: 'modalActividad' };
+            abrirModalActividad(); $('actividadNombre').value = i.texto;
+        } else if (destino === 'habito') {
+            ideaPendiente = { id, destino, modal: 'modalHabito' };
+            abrirModalHabito(); $('habitoNombre').value = i.texto;
+            if (!$('habitoFechaInicio').value) $('habitoFechaInicio').value = hoyStr();
+        } else if (destino === 'tarea') {
+            ideaPendiente = { id, destino, modal: 'modalTareaRep' };
+            window.abrirModalTareaRep(); $('trNombre').value = i.texto;
+        } else if (destino === 'proyecto') {
+            appData.proyectos.push({ id: nuevoId(), nombre: i.texto, smart: {}, fechaLimite: '', creado: new Date().toISOString() });
+            marcarIdeaProcesada(id, 'proyecto'); guardarDatos(); renderizarTodo();
+            aviso('Proyecto creado. Completa sus datos en 🎯 Proyectos.');
+        } else if (destino === 'meta') {
+            appData.metas.push({ id: nuevoId(), nombre: i.texto, medida: '', unidad: '', inicial: null, actual: null, objetivo: null, fechaLimite: '', cumplida: false, historial: [], creado: new Date().toISOString() });
+            marcarIdeaProcesada(id, 'meta'); guardarDatos(); renderizarTodo();
+            aviso('Meta creada. Completa sus datos en 🧭 Metas.');
+        } else if (destino === 'tarjeta') {
+            abrirElegirTarjeta(id);
+        }
+    };
+    window.ideaVolver = function (id) {
+        const i = appData.ideas.find(x => x.id === id); if (!i) return;
+        i.estado = 'bandeja'; delete i.destino; delete i.destinoDetalle; guardarDatos(); renderizarIdeas();
+    };
+    window.ideaBorrar = function (id) {
+        if (!confirm('¿Quitar esta idea?')) return;
+        appData.ideas = appData.ideas.filter(x => x.id !== id); guardarDatos(); renderizarIdeas();
+    };
+    window.ideaEditar = function (id) {
+        const i = appData.ideas.find(x => x.id === id); if (!i) return;
+        const t = window.prompt('Editar idea', i.texto); if (t === null || !t.trim()) return;
+        i.texto = t.trim(); guardarDatos(); renderizarIdeas();
+    };
+
+    // elegir o crear tarjeta
+    function abrirElegirTarjeta(ideaId) {
+        const cont = $('elegirTarjetaLista');
+        cont.innerHTML = appData.tarjetas.map(t => '<button type="button" class="btn btn-secondary btn-small" style="margin:0 0.4rem 0.4rem 0;" onclick="ideaATarjeta(' + ideaId + ',' + t.id + ')">🗂️ ' + esc(t.titulo) + '</button>').join('') +
+            '<div style="margin-top:0.8rem;"><input type="text" class="form-input" id="tarjetaNuevaNombre" placeholder="O crea una tarjeta nueva (ej. Ideas de contenido)"></div>' +
+            '<button type="button" class="btn btn-primary" style="margin-top:0.6rem;" onclick="ideaATarjetaNueva(' + ideaId + ')">Crear tarjeta y guardar aquí</button>';
+        abrirModal('modalElegirTarjeta');
+    }
+    window.ideaATarjeta = function (ideaId, tarjetaId) {
+        const i = appData.ideas.find(x => x.id === ideaId), t = appData.tarjetas.find(x => x.id === tarjetaId); if (!i || !t) return;
+        t.items.push({ id: nuevoId(), texto: i.texto, creado: new Date().toISOString() });
+        marcarIdeaProcesada(ideaId, 'tarjeta', t.titulo);
+        guardarDatos(); cerrarModal('modalElegirTarjeta'); renderizarIdeas(); aviso('Guardada en la tarjeta "' + t.titulo + '"');
+    };
+    window.ideaATarjetaNueva = function (ideaId) {
+        const n = ($('tarjetaNuevaNombre').value || '').trim(); if (!n) { aviso('Ponle un nombre a la tarjeta'); return; }
+        const t = { id: nuevoId(), titulo: n, items: [], creado: new Date().toISOString() };
+        appData.tarjetas.push(t); window.ideaATarjeta(ideaId, t.id);
+    };
+    window.tarjetaNueva = function () {
+        const n = window.prompt('Nombre de la tarjeta (ej. Ideas de contenido)'); if (!n || !n.trim()) return;
+        appData.tarjetas.push({ id: nuevoId(), titulo: n.trim(), items: [], creado: new Date().toISOString() });
+        guardarDatos(); renderizarIdeas();
+    };
+    window.tarjetaAgregarItem = function (tid) {
+        const t = appData.tarjetas.find(x => x.id === tid); if (!t) return;
+        const x = window.prompt('Agregar a "' + t.titulo + '"'); if (!x || !x.trim()) return;
+        t.items.push({ id: nuevoId(), texto: x.trim(), creado: new Date().toISOString() }); guardarDatos(); renderizarIdeas();
+    };
+    window.tarjetaQuitarItem = function (tid, iid) {
+        const t = appData.tarjetas.find(x => x.id === tid); if (!t) return;
+        t.items = t.items.filter(x => x.id !== iid); guardarDatos(); renderizarIdeas();
+    };
+    window.tarjetaItemABandeja = function (tid, iid) {
+        const t = appData.tarjetas.find(x => x.id === tid); if (!t) return;
+        const it = t.items.find(x => x.id === iid); if (!it) return;
+        appData.ideas.unshift({ id: nuevoId(), texto: it.texto, creado: new Date().toISOString(), estado: 'bandeja' });
+        t.items = t.items.filter(x => x.id !== iid); guardarDatos(); renderizarIdeas(); aviso('Volvió a la bandeja');
+    };
+    window.tarjetaRenombrar = function (tid) {
+        const t = appData.tarjetas.find(x => x.id === tid); if (!t) return;
+        const n = window.prompt('Nuevo nombre', t.titulo); if (!n || !n.trim()) return; t.titulo = n.trim(); guardarDatos(); renderizarIdeas();
+    };
+    window.tarjetaBorrar = function (tid) {
+        const t = appData.tarjetas.find(x => x.id === tid); if (!t) return;
+        if (!confirm('¿Eliminar la tarjeta "' + t.titulo + '" y sus ' + t.items.length + ' ideas?')) return;
+        appData.tarjetas = appData.tarjetas.filter(x => x.id !== tid); guardarDatos(); renderizarIdeas();
+    };
+
+    function renderizarIdeas() {
+        const cont = $('ideasContenido'); if (!cont) return;
+        asegurar();
+        const nBan = appData.ideas.filter(i => i.estado !== 'procesada').length;
+        const nPro = appData.ideas.length - nBan;
+        const lista = appData.ideas.filter(i => filtroIdeas === 'todas' ? true : filtroIdeas === 'procesada' ? i.estado === 'procesada' : i.estado !== 'procesada');
+        const rotulo = { pendiente: '📌 Pendiente', proyecto: '🎯 Proyecto', meta: '🧭 Meta', habito: '⚡ Hábito', tarea: '🔁 Tarea repetitiva', tarjeta: '🗂️ Tarjeta' };
+        let h = '';
+        h += '<div style="display:flex;gap:0.5rem;margin-bottom:1rem;"><input type="text" class="form-input" id="ideaNueva" placeholder="Vacía tu mente: escribe una idea, pendiente o deseo…" onkeydown="ideaTecla(event)" style="flex:1;"><button class="btn btn-primary" onclick="ideaAgregar()">Anotar</button></div>';
+        h += '<div style="display:flex;gap:0.5rem;margin-bottom:1rem;flex-wrap:wrap;">' +
+            '<button class="toggle-btn ' + (filtroIdeas === 'bandeja' ? 'active' : '') + '" onclick="ideasFiltro(\'bandeja\')">📥 Bandeja (' + nBan + ')</button>' +
+            '<button class="toggle-btn ' + (filtroIdeas === 'procesada' ? 'active' : '') + '" onclick="ideasFiltro(\'procesada\')">✅ Ya movidas (' + nPro + ')</button>' +
+            '<button class="toggle-btn ' + (filtroIdeas === 'todas' ? 'active' : '') + '" onclick="ideasFiltro(\'todas\')">Todas</button></div>';
+        if (!lista.length) h += '<p style="color:#888;text-align:center;padding:1.2rem;">' + (filtroIdeas === 'bandeja' ? '🎉 Tu bandeja está vacía.' : 'Nada por aquí.') + '</p>';
+        h += lista.map(i => {
+            const acc = i.estado === 'procesada'
+                ? '<span class="badge" style="background:#EEE8F7;color:#4B168E;">' + (rotulo[i.destino] || 'Movida') + (i.destinoDetalle && i.destino === 'tarjeta' ? ': ' + esc(i.destinoDetalle) : '') + '</span> <button class="btn btn-secondary btn-small" onclick="ideaVolver(' + i.id + ')">↩ Volver a bandeja</button>'
+                : '<span style="font-size:0.8rem;color:#888;display:block;margin-bottom:0.3rem;">Llévala a:</span>' +
+                  '<button class="btn btn-secondary btn-small" onclick="ideaA(' + i.id + ',\'pendiente\')">📌 Pendiente</button> ' +
+                  '<button class="btn btn-secondary btn-small" onclick="ideaA(' + i.id + ',\'proyecto\')">🎯 Proyecto</button> ' +
+                  '<button class="btn btn-secondary btn-small" onclick="ideaA(' + i.id + ',\'meta\')">🧭 Meta</button> ' +
+                  '<button class="btn btn-secondary btn-small" onclick="ideaA(' + i.id + ',\'habito\')">⚡ Hábito</button> ' +
+                  '<button class="btn btn-secondary btn-small" onclick="ideaA(' + i.id + ',\'tarea\')">🔁 Tarea repetitiva</button> ' +
+                  '<button class="btn btn-secondary btn-small" onclick="ideaA(' + i.id + ',\'tarjeta\')">🗂️ Tarjeta</button>';
+            return '<div class="task-item" style="margin-bottom:0.6rem;"><div style="display:flex;justify-content:space-between;gap:0.5rem;align-items:flex-start;">' +
+                '<div style="flex:1;"><div style="font-weight:600;color:#2D2D2D;">' + esc(i.texto) + '</div>' +
+                (i.origen ? '<div style="font-size:0.75rem;color:#999;">' + esc(i.origen) + '</div>' : '') +
+                '<div style="margin-top:0.5rem;">' + acc + '</div></div>' +
+                '<div style="display:flex;flex-direction:column;gap:0.3rem;"><button class="btn btn-edit btn-small" onclick="ideaEditar(' + i.id + ')">Editar</button><button class="btn btn-delete btn-small" onclick="ideaBorrar(' + i.id + ')">Quitar</button></div></div></div>';
+        }).join('');
+        // tarjetas
+        h += '<h3 style="color:var(--purple);margin:1.6rem 0 0.6rem;">🗂️ Mis tarjetas <button class="btn btn-secondary btn-small" style="margin-left:0.5rem;" onclick="tarjetaNueva()">+ Nueva tarjeta</button></h3>';
+        if (!appData.tarjetas.length) h += '<p style="color:#888;font-size:0.9rem;">Las tarjetas juntan varias ideas de un mismo tema (ej. "Ideas de contenido"). Crea una o usa el botón 🗂️ Tarjeta de una idea.</p>';
+        h += appData.tarjetas.map(t => '<div class="task-item" style="margin-bottom:0.7rem;"><div style="display:flex;justify-content:space-between;align-items:center;gap:0.5rem;flex-wrap:wrap;"><strong style="color:var(--purple);">🗂️ ' + esc(t.titulo) + ' <span style="color:#999;font-weight:400;">(' + t.items.length + ')</span></strong>' +
+            '<span><button class="btn btn-secondary btn-small" onclick="tarjetaAgregarItem(' + t.id + ')">+ Agregar</button> <button class="btn btn-edit btn-small" onclick="tarjetaRenombrar(' + t.id + ')">Renombrar</button> <button class="btn btn-delete btn-small" onclick="tarjetaBorrar(' + t.id + ')">Eliminar</button></span></div>' +
+            t.items.map(it => '<div style="display:flex;justify-content:space-between;gap:0.5rem;padding:0.35rem 0;border-top:1px solid #eee;font-size:0.9rem;"><span>• ' + esc(it.texto) + '</span><span style="white-space:nowrap;"><button class="btn btn-secondary btn-small" onclick="tarjetaItemABandeja(' + t.id + ',' + it.id + ')">↩ Bandeja</button> <button class="btn btn-delete btn-small" onclick="tarjetaQuitarItem(' + t.id + ',' + it.id + ')">✕</button></span></div>').join('') +
+            '</div>').join('');
+        const foco = document.activeElement && document.activeElement.id === 'ideaNueva' ? $('ideaNueva').value : null;
+        cont.innerHTML = h;
+        if (foco !== null) { const n = $('ideaNueva'); n.value = foco; n.focus(); }
+    }
+    window.renderizarIdeas = renderizarIdeas;
+
+    // ===================================================================
+    //  METAS
+    // ===================================================================
+    function progresoMeta(m) {
+        if (m.inicial == null || m.actual == null || m.objetivo == null) return null;
+        const den = m.objetivo - m.inicial;
+        if (den === 0) return m.actual === m.objetivo ? 1 : 0;
+        return Math.max(0, Math.min(1, (m.actual - m.inicial) / den));
+    }
+    function vinculadosMeta(m) {
+        const hace7 = ymd(sumaDias(new Date(), -7)), hoy = hoyStr();
+        const proys = (appData.proyectos || []).filter(p => (p.metaIds || []).includes(m.id));
+        const habs = (appData.habitos || []).filter(h => (h.metaIds || []).includes(m.id) && !h.fechaFin);
+        const tareas = (appData.tareasRep || []).filter(t => (t.metaIds || []).includes(m.id));
+        const acts = (appData.actividades || []).filter(a => (a.metaIds || []).includes(m.id));
+        let recientes = acts.filter(a => a.completada && (a.fecha || '').slice(0, 10) >= hace7 && (a.fecha || '').slice(0, 10) <= hoy).length;
+        habs.forEach(h => { for (let i = 0; i < 7; i++) { if (registroHabito(h, ymd(sumaDias(new Date(), -i))).hecho) recientes++; } });
+        return { proys, habs, tareas, acts, recientes, pendientes: acts.filter(a => !a.completada).length };
+    }
+    function sparkline(hist, ancho, alto) {
+        if (!hist || hist.length < 2) return '';
+        const v = hist.map(x => Number(x.valor)); const mn = Math.min(...v), mx = Math.max(...v), r = (mx - mn) || 1;
+        const pts = v.map((y, i) => (4 + i * (ancho - 8) / (v.length - 1)).toFixed(1) + ',' + (alto - 4 - (y - mn) / r * (alto - 8)).toFixed(1)).join(' ');
+        return '<svg width="' + ancho + '" height="' + alto + '" viewBox="0 0 ' + ancho + ' ' + alto + '" style="display:block;margin-top:0.4rem;"><polyline fill="none" stroke="#4B168E" stroke-width="2.5" stroke-linejoin="round" points="' + pts + '"/></svg>';
+    }
+    function renderizarMetas() {
+        const cont = $('metasContenido'); if (!cont) return; asegurar();
+        const lista = appData.metas;
+        let h = '<button class="btn btn-primary" onclick="abrirModalMeta()" style="margin-bottom:1rem;">+ Nueva meta</button>';
+        h += '<p style="font-size:0.85rem;color:#777;margin-bottom:1rem;">Tus metas son la brújula: aquí ves qué proyectos, hábitos y actividades te acercan a cada una.</p>';
+        if (!lista.length) h += '<p style="color:#888;text-align:center;padding:1.5rem;">Aún no tienes metas.</p>';
+        h += lista.map(m => {
+            const p = progresoMeta(m), v = vinculadosMeta(m);
+            const creada = m.creado ? (Date.now() - new Date(m.creado).getTime()) / 86400000 : 0;
+            const sinAcc = !m.cumplida && creada > 7 && v.recientes === 0;
+            const u = m.unidad || '';
+            const num = x => x == null ? '–' : (u === '$' ? '$' + fmtNum(x) : fmtNum(x) + (u ? ' ' + u : ''));
+            const pct = p == null ? '' : Math.round(p * 100) + '%';
+            const dias = m.fechaLimite ? Math.ceil((pd(m.fechaLimite) - pd(hoyStr())) / 86400000) : null;
+            const vence = dias == null ? '' : (dias < 0 ? '⏰ venció hace ' + (-dias) + ' días' : dias === 0 ? '⏰ vence hoy' : '⏰ faltan ' + dias + ' días');
+            return '<div class="task-item ' + (m.cumplida ? 'completada' : '') + '" style="margin-bottom:0.9rem;">' +
+                '<div style="display:flex;justify-content:space-between;gap:0.5rem;flex-wrap:wrap;"><div style="flex:1;min-width:200px;">' +
+                '<h3 style="color:var(--purple);">' + (m.cumplida ? '🏆 ' : '🧭 ') + esc(m.nombre) + '</h3>' +
+                (m.medida ? '<div style="font-size:0.8rem;color:#888;">Se mide en: ' + esc(m.medida) + '</div>' : '') +
+                '<div style="font-size:0.9rem;margin-top:0.3rem;">Inicio: <b>' + num(m.inicial) + '</b> · Ahora: <b>' + num(m.actual) + '</b> · Objetivo: <b>' + num(m.objetivo) + '</b></div>' +
+                (p != null ? '<div style="background:#EEE8F7;border-radius:8px;height:12px;margin-top:0.5rem;overflow:hidden;"><div style="background:linear-gradient(90deg,#4B168E,#D4AC00);height:100%;width:' + Math.round(p * 100) + '%;"></div></div><div style="font-size:0.8rem;color:#4B168E;margin-top:2px;">' + pct + ' del camino</div>' : '') +
+                (vence ? '<div style="font-size:0.8rem;color:' + (dias != null && dias < 0 && !m.cumplida ? '#c62828' : '#777') + ';margin-top:0.3rem;">' + vence + ' (' + m.fechaLimite + ')</div>' : '') +
+                sparkline(m.historial, 220, 44) +
+                '<div style="font-size:0.82rem;color:#555;margin-top:0.5rem;">🎯 ' + v.proys.length + ' proyecto(s) · ⚡ ' + v.habs.length + ' hábito(s) · 🔁 ' + v.tareas.length + ' tarea(s) repetitiva(s) · 📌 ' + v.pendientes + ' actividad(es) pendiente(s)</div>' +
+                (sinAcc ? '<div style="background:#FFF3E0;border-radius:8px;padding:0.5rem 0.7rem;margin-top:0.5rem;font-size:0.85rem;color:#E65100;">⚠️ Llevas 7 días sin acciones para esta meta. Asocia un hábito, tarea o actividad, o haz una hoy.</div>' : '') +
+                '</div><div style="display:flex;flex-direction:column;gap:0.3rem;">' +
+                (m.cumplida ? '<button class="btn btn-secondary btn-small" onclick="metaReabrir(' + m.id + ')">Reabrir</button>' : '<button class="btn btn-small" style="background:#2E7D32;color:#fff;border:none;" onclick="metaCumplir(' + m.id + ')">🏆 Cumplida</button>') +
+                '<button class="btn btn-edit btn-small" onclick="abrirModalMeta(' + m.id + ')">Editar</button>' +
+                '<button class="btn btn-delete btn-small" onclick="metaBorrar(' + m.id + ')">Eliminar</button></div></div>' +
+                (!m.cumplida && m.inicial != null ? '<div style="display:flex;gap:0.4rem;margin-top:0.6rem;align-items:center;flex-wrap:wrap;"><input type="number" step="any" inputmode="decimal" class="form-input" id="metaReg' + m.id + '" placeholder="Valor de hoy" style="max-width:150px;"><button class="btn btn-secondary btn-small" onclick="metaRegistrar(' + m.id + ')">📝 Registrar avance</button>' + (m.historial && m.historial.length ? '<span style="font-size:0.78rem;color:#999;">Último: ' + m.historial[m.historial.length - 1].fecha + '</span>' : '') + '</div>' : '') +
+                '</div>';
+        }).join('');
+        cont.innerHTML = h;
+    }
+    window.renderizarMetas = renderizarMetas;
+    window.metaRegistrar = function (id) {
+        const m = appData.metas.find(x => x.id === id); const inp = $('metaReg' + id); if (!m || !inp) return;
+        const v = parseFloat(String(inp.value).replace(',', '.')); if (isNaN(v)) { aviso('Escribe un número'); return; }
+        m.historial = m.historial || []; const f = hoyStr();
+        const ex = m.historial.find(x => x.fecha === f); if (ex) ex.valor = v; else m.historial.push({ fecha: f, valor: v });
+        m.actual = v; guardarDatos(); renderizarMetas(); aviso('Avance registrado ✓');
+    };
+    window.metaCumplir = function (id) { const m = appData.metas.find(x => x.id === id); if (!m) return; m.cumplida = true; m.fechaCumplida = hoyStr(); guardarDatos(); renderizarMetas(); aviso('🏆 ¡Meta cumplida, felicitaciones!'); };
+    window.metaReabrir = function (id) { const m = appData.metas.find(x => x.id === id); if (!m) return; m.cumplida = false; delete m.fechaCumplida; guardarDatos(); renderizarMetas(); };
+    window.metaBorrar = function (id) {
+        const m = appData.metas.find(x => x.id === id); if (!m) return;
+        if (!confirm('¿Eliminar la meta "' + m.nombre + '"? Los hábitos y proyectos asociados no se borran.')) return;
+        appData.metas = appData.metas.filter(x => x.id !== id);
+        ['proyectos', 'habitos', 'tareasRep', 'actividades'].forEach(k => (appData[k] || []).forEach(o => { if (o.metaIds) o.metaIds = o.metaIds.filter(x => x !== id); }));
+        guardarDatos(); renderizarMetas();
+    };
+    window.abrirModalMeta = function (id) {
+        const m = id ? appData.metas.find(x => x.id === id) : null;
+        $('metaId').value = m ? m.id : '';
+        $('metaNombre').value = m ? m.nombre : ''; $('metaMedida').value = m ? (m.medida || '') : ''; $('metaUnidad').value = m ? (m.unidad || '') : '';
+        $('metaInicial').value = m && m.inicial != null ? m.inicial : ''; $('metaActual').value = m && m.actual != null ? m.actual : '';
+        $('metaObjetivo').value = m && m.objetivo != null ? m.objetivo : ''; $('metaFecha').value = m ? (m.fechaLimite || '') : '';
+        $('tituloModalMeta').textContent = m ? 'Editar meta' : 'Nueva meta'; $('metaError').style.display = 'none';
+        abrirModal('modalMeta');
+    };
+    window.guardarMeta = function (e) {
+        e.preventDefault(); asegurar();
+        const nombre = $('metaNombre').value.trim(); if (!nombre) { $('metaError').textContent = 'Escribe el nombre de la meta.'; $('metaError').style.display = 'block'; return; }
+        const num = id => { const v = String($(id).value).replace(',', '.'); return v === '' ? null : parseFloat(v); };
+        const id = $('metaId').value ? parseInt($('metaId').value) : null;
+        const datos = { nombre, medida: $('metaMedida').value.trim(), unidad: $('metaUnidad').value.trim(), inicial: num('metaInicial'), actual: num('metaActual'), objetivo: num('metaObjetivo'), fechaLimite: $('metaFecha').value };
+        if (datos.actual == null && datos.inicial != null) datos.actual = datos.inicial;
+        if (id) { const m = appData.metas.find(x => x.id === id); Object.assign(m, datos); }
+        else appData.metas.push(Object.assign({ id: nuevoId(), cumplida: false, historial: [], creado: new Date().toISOString() }, datos));
+        guardarDatos(); cerrarModal('modalMeta'); renderizarMetas();
+    };
+
+    // casillas de metas dentro de otros formularios
+    window.poblarMetasChecks = function (contId, sel) {
+        const c = $(contId); if (!c) return; asegurar(); sel = sel || [];
+        const abiertas = appData.metas.filter(m => !m.cumplida || sel.includes(m.id));
+        c.innerHTML = abiertas.length ? abiertas.map(m => '<label style="display:flex;align-items:center;gap:0.5rem;font-size:0.9rem;padding:0.2rem 0;cursor:pointer;"><input type="checkbox" value="' + m.id + '" ' + (sel.includes(m.id) ? 'checked' : '') + '> 🧭 ' + esc(m.nombre) + '</label>').join('') : '<span style="font-size:0.85rem;color:#999;">Aún no tienes metas (créalas en 🧭 Metas).</span>';
+    };
+    window.leerMetasChecks = function (contId) {
+        const c = $(contId); if (!c) return [];
+        return [...c.querySelectorAll('input[type=checkbox]:checked')].map(x => parseInt(x.value));
+    };
+
+    // ===================================================================
+    //  TAREAS REPETITIVAS
+    // ===================================================================
+    function nombrePeriodo(t, fechaStr) {
+        const d = pd(fechaStr);
+        if (t.frecuencia === 'mensual') {
+            let m = d.getMonth(); if (t.periodoAnterior) m = (m + 11) % 12;
+            return MESES[m];
+        }
+        let l = lunesDe(d); if (t.periodoAnterior) l = sumaDias(l, -7);
+        return 'semana del ' + l.getDate() + ' ' + MESES_C[l.getMonth()];
+    }
+    function ocurrenciasTarea(t, hasta) {
+        const res = []; const desde = pd(t.tareaDesde || t.fechaInicio); const fin = pd(hasta);
+        if (t.frecuencia === 'mensual') {
+            const dia = pd(t.fechaInicio).getDate();
+            let y = desde.getFullYear(), m = desde.getMonth();
+            for (let k = 0; k < 600; k++) {
+                const ultimo = new Date(y, m + 1, 0).getDate();
+                const d = new Date(y, m, Math.min(dia, ultimo));
+                if (d > fin) break;
+                if (d >= desde) res.push(ymd(d));
+                m++; if (m > 11) { m = 0; y++; }
+            }
+        } else {
+            const dias = (t.diasSemana && t.diasSemana.length) ? t.diasSemana : [pd(t.fechaInicio).getDay()];
+            for (let d = new Date(desde), k = 0; d <= fin && k < 4000; d = sumaDias(d, 1), k++) if (dias.includes(d.getDay())) res.push(ymd(d));
+        }
+        return res;
+    }
+    function generarTareasRepetitivas() {
+        asegurar(); let nuevas = 0;
+        const hasta = ymd(sumaDias(new Date(), 14));
+        appData.tareasRep.forEach(t => {
+            if (t.pausada) return;
+            t.periodosGenerados = t.periodosGenerados || [];
+            ocurrenciasTarea(t, hasta).forEach(f => {
+                if (t.periodosGenerados.includes(f)) return;
+                if (appData.actividades.some(a => a.tareaRepId === t.id && a.periodoClave === f)) { t.periodosGenerados.push(f); return; }
+                const hora = t.hora || '09:00';
+                appData.actividades.push({
+                    id: nuevoId() + nuevas, area: '', tipo: t.tipo || 'laboral', color: null, fecha: f + 'T' + hora, creado: new Date().toISOString(),
+                    nombre: t.nombre + ' – ' + nombrePeriodo(t, f), unidad: t.unidad || 'min', metaIds: [...(t.metaIds || [])], creencia: '',
+                    duracion: t.duracion || 30, necesito: '', ritualId: t.ritualId || null, prioridad: 'media', subtareas: [], completada: false, limitacion: '',
+                    proyectoId: t.proyectoId || null, tareaRepId: t.id, periodoClave: f, origenPlanificador: false
+                });
+                t.periodosGenerados.push(f); nuevas++;
+            });
+        });
+        return nuevas;
+    }
+    window.generarTareasRepetitivas = generarTareasRepetitivas;
+
+    function textoRepeticion(t) {
+        if (t.frecuencia === 'mensual') return 'Cada mes, el día ' + pd(t.fechaInicio).getDate();
+        return 'Cada semana: ' + (t.diasSemana || []).map(d => DIAS_C[d]).join(', ');
+    }
+    function renderizarTareasRep() {
+        const c = $('listaTareasRep'); if (!c) return; asegurar();
+        if (!appData.tareasRep.length) { c.innerHTML = '<p style="color:#888;font-size:0.9rem;">Aún no tienes tareas repetitivas. Son pendientes que vuelven cada semana o mes (ej. "Subir LRE"): si no las marcas, quedan como actividad pendiente con el período en el nombre.</p>'; return; }
+        c.innerHTML = appData.tareasRep.map(t => {
+            const proyecto = t.proyectoId ? appData.proyectos.find(p => p.id === t.proyectoId) : null;
+            return '<div class="task-item" style="margin-bottom:0.6rem;' + (t.pausada ? 'opacity:0.6;' : '') + '"><div style="display:flex;justify-content:space-between;gap:0.5rem;"><div style="flex:1;">' +
+                '<h3 style="color:var(--purple);">🔁 ' + esc(t.nombre) + (t.pausada ? ' <span class="badge" style="background:#607D8B;color:#fff;">En pausa</span>' : '') + '</h3>' +
+                '<p style="font-size:0.88rem;">' + textoRepeticion(t) + (t.hora ? ' · ⏰ ' + t.hora : '') + ' · ⏱️ ' + duracionTexto(t.duracion, t.unidad || 'min') + (t.periodoAnterior ? ' · del período anterior' : '') + (proyecto ? '<br>🎯 ' + esc(proyecto.nombre) : '') + '</p></div>' +
+                '<div style="display:flex;flex-direction:column;gap:0.3rem;"><button class="btn btn-edit btn-small" onclick="abrirModalTareaRep(' + t.id + ')">Editar</button><button class="btn btn-secondary btn-small" onclick="tareaRepPausar(' + t.id + ')">' + (t.pausada ? 'Reanudar' : 'Pausar') + '</button><button class="btn btn-delete btn-small" onclick="tareaRepBorrar(' + t.id + ')">Eliminar</button></div></div></div>';
+        }).join('');
+    }
+    window.renderizarTareasRep = renderizarTareasRep;
+    window.tareaRepPausar = function (id) { const t = appData.tareasRep.find(x => x.id === id); if (!t) return; t.pausada = !t.pausada; guardarDatos(); renderizarTareasRep(); };
+    window.tareaRepBorrar = function (id) {
+        const t = appData.tareasRep.find(x => x.id === id); if (!t) return;
+        if (!confirm('¿Eliminar la tarea repetitiva "' + t.nombre + '"? También se quitan sus actividades pendientes (las ya hechas se conservan).')) return;
+        appData.tareasRep = appData.tareasRep.filter(x => x.id !== id);
+        appData.actividades = appData.actividades.filter(a => !(a.tareaRepId === id && !a.completada));
+        guardarDatos(); renderizarTodo();
+    };
+    window.trActualizarFrecuencia = function () {
+        const m = $('trFrecuencia').value === 'mensual';
+        $('trGrupoSemana').style.display = m ? 'none' : ''; $('trGrupoMes').style.display = m ? '' : 'none';
+    };
+    window.abrirModalTareaRep = function (id) {
+        asegurar();
+        const t = id ? appData.tareasRep.find(x => x.id === id) : null;
+        $('trId').value = t ? t.id : '';
+        $('trNombre').value = t ? t.nombre : '';
+        $('trFrecuencia').value = t ? t.frecuencia : 'semanal';
+        document.querySelectorAll('#trDias input').forEach(i => { i.checked = !!(t && (t.diasSemana || []).includes(parseInt(i.value))); });
+        $('trDiaMes').value = t && t.frecuencia === 'mensual' ? pd(t.fechaInicio).getDate() : 15;
+        $('trHora').value = t ? (t.hora || '') : '';
+        $('trDuracion').value = t ? t.duracion : 30; $('trUnidad').value = t ? (t.unidad || 'min') : 'min';
+        $('trDesde').value = t ? (t.tareaDesde || t.fechaInicio) : hoyStr();
+        $('trPeriodoAnterior').checked = !!(t && t.periodoAnterior);
+        (document.querySelector('input[name="trTipo"][value="' + (t ? (t.tipo || 'laboral') : 'laboral') + '"]') || {}).checked = true;
+        const sel = $('trProyecto'); sel.innerHTML = '<option value="">Sin proyecto</option>' + (typeof opcionesProyectos === 'function' ? opcionesProyectos() : '');
+        sel.value = t && t.proyectoId ? t.proyectoId : '';
+        window.poblarMetasChecks('trMetas', t ? t.metaIds : []);
+        $('tituloModalTareaRep').textContent = t ? 'Editar tarea repetitiva' : 'Nueva tarea repetitiva'; $('trError').style.display = 'none';
+        window.trActualizarFrecuencia(); abrirModal('modalTareaRep');
+    };
+    window.guardarTareaRep = function (e) {
+        e.preventDefault(); asegurar();
+        const err = m => { $('trError').innerHTML = '⚠️ ' + m; $('trError').style.display = 'block'; };
+        const nombre = $('trNombre').value.trim(); if (!nombre) return err('Escribe el nombre de la tarea.');
+        const frecuencia = $('trFrecuencia').value;
+        const dur = parseFloat(String($('trDuracion').value).replace(',', '.')); if (!(dur > 0)) return err('Pon la duración (mayor que 0).');
+        const desde = $('trDesde').value || hoyStr();
+        let diasSemana = [], fechaInicio = desde;
+        if (frecuencia === 'semanal') {
+            diasSemana = [...document.querySelectorAll('#trDias input:checked')].map(i => parseInt(i.value));
+            if (!diasSemana.length) return err('Elige al menos un día de la semana.');
+            const f = pd(desde); const d0 = Math.min(...diasSemana.map(d => (d - f.getDay() + 7) % 7)); fechaInicio = ymd(sumaDias(f, d0));
+        } else {
+            const dm = parseInt($('trDiaMes').value); if (!(dm >= 1 && dm <= 31)) return err('Elige el día del mes (1 a 31).');
+            const f = pd(desde); fechaInicio = ymd(new Date(f.getFullYear(), f.getMonth(), dm));
+        }
+        const id = $('trId').value ? parseInt($('trId').value) : null;
+        const datos = {
+            nombre, frecuencia, diasSemana, hora: $('trHora').value, duracion: dur, unidad: $('trUnidad').value, fechaInicio, tareaDesde: desde,
+            periodoAnterior: $('trPeriodoAnterior').checked, tipo: (document.querySelector('input[name="trTipo"]:checked') || {}).value || 'laboral', modo: 'agendado', clase: 'tarea',
+            proyectoId: $('trProyecto').value ? parseInt($('trProyecto').value) : null, metaIds: window.leerMetasChecks('trMetas')
+        };
+        if (id) { Object.assign(appData.tareasRep.find(x => x.id === id), datos); }
+        else appData.tareasRep.push(Object.assign({ id: nuevoId(), recordatorio: false, horaRecordatorio: '', ritualId: null, completados: {}, periodosGenerados: [], creado: new Date().toISOString() }, datos));
+        generarTareasRepetitivas(); guardarDatos(); cerrarModal('modalTareaRep'); renderizarTodo();
+    };
+
+    // ===================================================================
+    //  PRIORIDADES DEL DÍA (máx. 3 y 3 horas)
+    // ===================================================================
+    function prioridadesDelDia(fechaStr, excluirId) {
+        return (appData.actividades || []).filter(a => a.prioridadDia && !a.anulada && (a.fecha || '').slice(0, 10) === fechaStr && a.id !== excluirId);
+    }
+    function horasAct(a) { return duracionAHoras(a.duracion || 0, a.unidad || 'h'); }
+    function textoHoras(h) { const m = Math.round(h * 60); return Math.floor(m / 60) + ' h' + (m % 60 ? ' ' + (m % 60) + ' min' : ''); }
+    window.textoHorasM27 = textoHoras;
+    function bannerPrioridades(fechaStr) {
+        const ps = prioridadesDelDia(fechaStr); if (!ps.length) return '';
+        const hrs = ps.reduce((s, a) => s + horasAct(a), 0), mal = ps.length > 3 || hrs > 3.0001;
+        return '<div style="background:' + (mal ? '#FFF3E0' : '#F3E9FB') + ';border-radius:10px;padding:0.6rem 0.9rem;margin-bottom:0.8rem;font-size:0.9rem;color:' + (mal ? '#E65100' : '#4B168E') + ';">⭐ Prioridades del día: <b>' + ps.length + ' de 3</b> · <b>' + textoHoras(hrs) + ' de 3 h</b>' + (mal ? ' — te pasaste de tu límite' : ' ✓') + '</div>';
+    }
+    window.bannerPrioridadesM27 = bannerPrioridades;
+
+    // ===================================================================
+    //  EMPEZAR EL AÑO
+    // ===================================================================
+    const INNEG_2027 = [
+        { nombre: 'Subir contenido todos los días', frecuencia: 'diaria', diasSemana: [], tipo: 'laboral', dur: 30, metaBuscar: 'marca personal' },
+        { nombre: 'Subir historias (3 veces por semana)', frecuencia: 'semanal', diasSemana: [0, 1, 2, 3, 4, 5, 6], objetivoSemanal: { tipo: 'veces', valor: 3 }, tipo: 'laboral', dur: 10, metaBuscar: 'marca personal' },
+        { nombre: 'Hablar con 25 personas a la semana', frecuencia: 'semanal', diasSemana: [0, 1, 2, 3, 4, 5, 6], objetivoSemanal: { tipo: 'cantidad', valor: 25, unidad: 'personas' }, tipo: 'laboral', dur: 30, metaBuscar: 'marca personal' },
+        { nombre: 'Correr 7 km (2 veces por semana)', frecuencia: 'semanal', diasSemana: [0, 1, 2, 3, 4, 5, 6], objetivoSemanal: { tipo: 'veces', valor: 2 }, tipo: 'recreativa', dur: 50, metaBuscar: ['Correr', 'Pesar'] },
+        { nombre: 'Correr el fondo del fin de semana', frecuencia: 'semanal', diasSemana: [6, 0], objetivoSemanal: { tipo: 'veces', valor: 1 }, tipo: 'recreativa', dur: 90, metaBuscar: ['Correr', 'Pesar'] }
+    ];
+    function atrasadosParaLimpiar() {
+        const hoy = hoyStr();
+        return (appData.actividades || []).filter(a => !a.completada && !a.tareaRepId);
+    }
+    function proyGantt() {
+        return (appData.proyectos || []).find(p => /zaen escuela/i.test(p.nombre) && appData.ganttPlan && appData.ganttPlan[p.id] && ((appData.ganttPlan[p.id].etapas || []).length || appData.ganttPlan[p.id].ritmo));
+    }
+    window.abrirEmpezarAnio = function () {
+        asegurar();
+        const lista = atrasadosParaLimpiar();
+        const ya = appData.habitos.some(h => h.creadoPor === 'innegociables2027');
+        $('empezarContenido').innerHTML =
+            '<p style="font-size:0.92rem;color:#555;margin-bottom:0.8rem;">Vamos a empezar limpia 💜 Antes de mover nada, se descargará un <b>respaldo</b> de todo lo que tienes.</p>' +
+            '<div style="font-weight:700;color:var(--purple);margin-bottom:0.4rem;">1) Pendientes que pasan a Ideas (' + lista.length + ') <span style="font-weight:400;color:#888;font-size:0.8rem;">· tus tareas repetitivas se quedan</span></div>' +
+            (lista.length ? '<div style="max-height:200px;overflow:auto;border:1px solid #eee;border-radius:8px;padding:0.4rem 0.6rem;margin-bottom:0.4rem;">' + lista.map(a => '<label style="display:flex;gap:0.5rem;align-items:flex-start;font-size:0.88rem;padding:0.25rem 0;cursor:pointer;"><input type="checkbox" class="chkLimpiar" value="' + a.id + '" checked> <span>' + esc(a.nombre) + ' <span style="color:#999;">' + (a.fecha ? '(' + a.fecha.slice(0, 10) + ')' : '(sin fecha)') + '' + '</span></span></label>').join('') + '</div>' : '<p style="color:#888;font-size:0.88rem;">No tienes pendientes atrasados 🎉</p>') +
+            (proyGantt() ? '<label style="display:flex;gap:0.5rem;align-items:flex-start;font-size:0.9rem;cursor:pointer;margin-top:0.6rem;"><input type="checkbox" id="chkGantt" checked> <span>Borrar la Carta Gantt de <b>' + esc(proyGantt().nombre) + '</b> (etapas y ritmo). Tus notas diarias y decisiones se conservan.</span></label>' : '') +
+            '<div style="font-weight:700;color:var(--purple);margin:0.9rem 0 0.4rem;">2) Mis innegociables 2027</div>' +
+            (ya ? '<p style="color:#2E7D32;font-size:0.88rem;">Ya los creaste ✓</p>' : '<label style="display:flex;gap:0.5rem;align-items:flex-start;font-size:0.9rem;cursor:pointer;"><input type="checkbox" id="chkInneg" checked> <span>Crear mis hábitos innegociables desde el 1 de enero:<br>' + INNEG_2027.map(x => '• ' + esc(x.nombre)).join('<br>') + '<br><span style="color:#888;font-size:0.8rem;">(La regla de 3 prioridades y 3 horas al día se marca con ⭐ en cada actividad.)</span></span></label>') +
+            '<button class="btn btn-primary" style="margin-top:1rem;width:100%;" onclick="ejecutarEmpezarAnio()">✨ Empezar mi año</button>';
+        abrirModal('modalEmpezarAnio');
+    };
+    window.ejecutarEmpezarAnio = function () {
+        asegurar();
+        try { exportarDatos(); } catch (e) { /* el respaldo es un extra */ }
+        const ids = [...document.querySelectorAll('.chkLimpiar:checked')].map(x => parseInt(x.value));
+        const mover = appData.actividades.filter(a => ids.includes(a.id));
+        mover.forEach(a => appData.ideas.unshift({ id: nuevoId() + Math.floor(Math.random() * 100000), texto: a.nombre.replace(/ – (semana del .*|enero|febrero|marzo|abril|mayo|junio|julio|agosto|septiembre|octubre|noviembre|diciembre)$/, ''), creado: new Date().toISOString(), estado: 'bandeja', origen: 'Pendiente de ' + (a.fecha ? a.fecha.slice(0, 10) : 'sin fecha') + ' (pasó a ideas al empezar el año)', proyectoId: a.proyectoId || null }));
+        appData.actividades = appData.actividades.filter(a => !ids.includes(a.id));
+        const pg = proyGantt();
+        if ($('chkGantt') && $('chkGantt').checked && pg) {
+            const plan = appData.ganttPlan[pg.id];
+            plan.etapas = []; delete plan.ritmo; delete plan.niveles;
+            appData.actividades.forEach(a => { if (a.ganttKey && !a.completada) a.ganttKey = null; });
+        }
+        // ideas repetidas por tareas repetitivas: dejar una sola
+        const vistos = new Set(); appData.ideas = appData.ideas.filter(i => { if (i.estado === 'procesada' || !i.origen) return true; const k = i.texto.toLowerCase(); if (vistos.has(k)) return false; vistos.add(k); return true; });
+        let creados = 0;
+        if ($('chkInneg') && $('chkInneg').checked) {
+            INNEG_2027.forEach(x => {
+                const buscar = [].concat(x.metaBuscar || []);
+                const metaIds = appData.metas.filter(m => buscar.some(b => m.nombre.toLowerCase().includes(b.toLowerCase()))).map(m => m.id);
+                const h = { id: nuevoId() + creados, nombre: x.nombre, frecuencia: x.frecuencia, diasSemana: x.diasSemana, duracion: x.dur, unidad: 'min', hora: '', modo: 'innegociable', tipo: x.tipo, recordatorio: false, horaRecordatorio: '', fechaInicio: '2027-01-01', proyectoId: null, ritualId: null, completados: {}, creado: new Date().toISOString(), metaIds, creadoPor: 'innegociables2027' };
+                if (x.objetivoSemanal) h.objetivoSemanal = x.objetivoSemanal;
+                appData.habitos.push(h); creados++;
+            });
+        }
+        guardarDatos(); cerrarModal('modalEmpezarAnio'); renderizarTodo();
+        aviso('Listo 💜 ' + mover.length + ' pendientes pasaron a Ideas' + (creados ? ' y creé tus ' + creados + ' innegociables' : ''));
+        irAVista('ideas');
+    };
+
+    // ===================================================================
+    //  INDICADORES
+    // ===================================================================
+    let indModo = 'mes', indRef = new Date();
+    window.indCambiarModo = function (m) { indModo = m; renderizarIndicadores(); };
+    window.indMover = function (n) { const d = new Date(indRef); if (indModo === 'mes') d.setMonth(d.getMonth() + n); else d.setFullYear(d.getFullYear() + n); indRef = d; renderizarIndicadores(); };
+    window.indHoy = function () { indRef = new Date(); renderizarIndicadores(); };
+
+    function rango(modo, ref) {
+        const y = ref.getFullYear(), m = ref.getMonth();
+        return modo === 'mes' ? { ini: new Date(y, m, 1), fin: new Date(y, m + 1, 0), nombre: MESES[m] + ' ' + y } : { ini: new Date(y, 0, 1), fin: new Date(y, 11, 31), nombre: 'Año ' + y };
+    }
+    function rangoAnterior(modo, ref) { const d = new Date(ref); if (modo === 'mes') d.setMonth(d.getMonth() - 1); else d.setFullYear(d.getFullYear() - 1); return rango(modo, d); }
+    function recortar(r) { const hoy = pd(hoyStr()); return { ini: r.ini, fin: r.fin > hoy ? hoy : r.fin, nombre: r.nombre, completo: r.fin <= hoy }; }
+    function cada(r, fn) { for (let d = new Date(r.ini); d <= r.fin; d = sumaDias(d, 1)) fn(new Date(d)); }
+
+    function statActividades(r) {
+        let plan = 0, hechas = 0;
+        const a = r.ini && recortar(r);
+        (appData.actividades || []).forEach(x => {
+            const f = (x.fecha || '').slice(0, 10); if (!f) return;
+            const d = pd(f); if (d < a.ini || d > a.fin) return;
+            if (x.anulada && x.motivoAnulacion === 'externo') return;
+            plan++; if (x.completada) hechas++;
+        });
+        return { plan, hechas, pct: plan ? Math.round(hechas * 100 / plan) : null };
+    }
+    function statHabito(h, r) {
+        const rr = recortar(r);
+        if (h.objetivoSemanal) {
+            let sem = 0, ok = 0;
+            for (let l = lunesDe(rr.ini); l <= rr.fin; l = sumaDias(l, 7)) {
+                const dom = sumaDias(l, 6); if (dom > rr.fin) continue; if (dom < pd(h.fechaInicio) || (h.fechaFin && l > pd(h.fechaFin))) continue;
+                sem++; if (progresoSemana(h, l).ok) ok++;
+            }
+            return { esp: sem, hec: ok, pct: sem ? Math.round(ok * 100 / sem) : null, semanal: true };
+        }
+        let esp = 0, hec = 0;
+        cada(rr, d => { if (habitoAplica(h, d)) { esp++; if (registroHabito(h, ymd(d)).hecho) hec++; } });
+        return { esp, hec, pct: esp ? Math.round(hec * 100 / esp) : null };
+    }
+    function rachas(h) {
+        const hoy = pd(hoyStr()); let actual = 0, mejor = 0, corrida = 0, unidad = 'días';
+        if (h.objetivoSemanal) {
+            unidad = 'semanas';
+            const ini = lunesDe(pd(h.fechaInicio)), ult = sumaDias(lunesDe(hoy), -7);
+            let enCurso = true;
+            for (let l = ini; l <= ult; l = sumaDias(l, 7)) { if (progresoSemana(h, l).ok) { corrida++; mejor = Math.max(mejor, corrida); } else corrida = 0; }
+            actual = corrida;
+            if (progresoSemana(h, lunesDe(hoy)).ok) actual++;
+            return { actual, mejor: Math.max(mejor, actual), unidad };
+        }
+        const ini = pd(h.fechaInicio); const fin = h.fechaFin && pd(h.fechaFin) < hoy ? pd(h.fechaFin) : hoy;
+        for (let d = new Date(ini); d <= fin; d = sumaDias(d, 1)) {
+            if (!habitoAplica(h, d)) continue;
+            if (registroHabito(h, ymd(d)).hecho) { corrida++; mejor = Math.max(mejor, corrida); } else if (ymd(d) !== hoyStr()) corrida = 0;
+        }
+        return { actual: corrida, mejor, unidad };
+    }
+    function delta(a, b, suf) {
+        if (a == null || b == null) return '';
+        const d = a - b; if (d === 0) return '<span style="color:#888;font-size:0.78rem;">= igual que antes</span>';
+        return '<span style="color:' + (d > 0 ? '#2E7D32' : '#c62828') + ';font-size:0.78rem;">' + (d > 0 ? '▲ +' : '▼ ') + d + (suf || ' pts') + ' vs. antes</span>';
+    }
+    function statCard(valor, rotulo, pie, color) {
+        return '<div style="background:' + (color || 'linear-gradient(135deg,#4B168E,#6B2BB8)') + ';color:#fff;border-radius:14px;padding:0.9rem;text-align:center;"><div style="font-size:1.7rem;font-weight:700;">' + valor + '</div><div style="font-size:0.82rem;opacity:0.92;">' + rotulo + '</div><div style="margin-top:0.2rem;background:rgba(255,255,255,0.92);border-radius:6px;padding:1px 4px;display:inline-block;min-height:1px;">' + (pie || '') + '</div></div>';
+    }
+    function barra(pct, color) {
+        return '<div style="background:#EEE8F7;border-radius:6px;height:10px;overflow:hidden;min-width:80px;"><div style="height:100%;width:' + (pct || 0) + '%;background:' + (color || '#4B168E') + ';"></div></div>';
+    }
+    function claseEnergia(txt) {
+        const t = String(txt || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+        if (!t.trim()) return null;
+        const baja = /(cansad|sueno|flojer|agotad|sin ganas|desganad|bajon|estres|abrumad|triste|angusti|pesad|sin energia)/.test(t);
+        const alta = /(energia|ganas de avanzar|feliz|motivad|con ganas|plena|entusiasm|radiante|genial|bien |tranquil)/.test(t);
+        if (baja && !/mucha energia|con energia/.test(t)) return 'baja';
+        if (alta) return 'alta';
+        return 'media';
+    }
+    function svgBarras(valores, etiquetas, alto, maxFijo) {
+        const mx = maxFijo || Math.max(1, ...valores.map(v => v || 0)); const w = 22, sep = 6, W = valores.length * (w + sep) + 10;
+        let s = '<svg width="100%" viewBox="0 0 ' + W + ' ' + (alto + 26) + '" style="max-width:' + Math.max(W, 320) + 'px;">';
+        valores.forEach((v, i) => {
+            const h = Math.round((v || 0) / mx * alto), x = 6 + i * (w + sep);
+            s += '<rect x="' + x + '" y="' + (alto - h + 4) + '" width="' + w + '" height="' + Math.max(h, v ? 2 : 0) + '" rx="4" fill="#4B168E" opacity="' + (v == null ? 0.15 : 1) + '"/>';
+            s += '<text x="' + (x + w / 2) + '" y="' + (alto + 18) + '" font-size="9" text-anchor="middle" fill="#777">' + esc(etiquetas[i]) + '</text>';
+            if (v != null) s += '<text x="' + (x + w / 2) + '" y="' + (alto - h + 1) + '" font-size="8" text-anchor="middle" fill="#4B168E">' + Math.round(v) + '</text>';
+        });
+        return s + '</svg>';
+    }
+
+    function renderizarIndicadores() {
+        const cont = $('indContenido'); if (!cont) return; asegurar();
+        const r = rango(indModo, indRef), ra = rangoAnterior(indModo, indRef), rr = recortar(r);
+        let h = '';
+        h += '<div style="display:flex;gap:0.5rem;align-items:center;flex-wrap:wrap;margin-bottom:1rem;">' +
+            '<button class="toggle-btn ' + (indModo === 'mes' ? 'active' : '') + '" onclick="indCambiarModo(\'mes\')">📅 Por mes</button>' +
+            '<button class="toggle-btn ' + (indModo === 'anio' ? 'active' : '') + '" onclick="indCambiarModo(\'anio\')">🗓️ Por año</button>' +
+            '<button class="btn btn-secondary btn-small" onclick="indMover(-1)">◀</button><b style="color:var(--purple);text-transform:capitalize;min-width:130px;text-align:center;">' + esc(r.nombre) + '</b><button class="btn btn-secondary btn-small" onclick="indMover(1)">▶</button><button class="btn btn-small" style="background:#EEE8F7;color:#4B168E;border:none;" onclick="indHoy()">Hoy</button></div>';
+        if (!rr.completo && pd(hoyStr()) < r.ini) { cont.innerHTML = h + '<p style="color:#888;text-align:center;padding:2rem;">Este período aún no comienza 🌱</p>'; return; }
+
+        // --- resumen
+        const sa = statActividades(r), saa = statActividades(ra);
+        const habs = appData.habitos.filter(x => x.fechaInicio);
+        const filas = habs.map(x => ({ h: x, s: statHabito(x, r), sa: statHabito(x, ra), r: rachas(x) })).filter(f => f.s.esp > 0);
+        const pctH = filas.length ? Math.round(filas.reduce((s, f) => s + (f.s.pct || 0), 0) / filas.length) : null;
+        const filasA = habs.map(x => statHabito(x, ra)).filter(s => s.esp > 0);
+        const pctHA = filasA.length ? Math.round(filasA.reduce((s, f) => s + (f.pct || 0), 0) / filasA.length) : null;
+        let diasDiario = 0, diasPeriodo = 0; cada(rr, d => { diasPeriodo++; const e = diarioDe(ymd(d)); if (e && (e.logre || e.agradezco || e.comoLlego || e.bloqueos || (e.habitosInneg && Object.keys(e.habitosInneg).length))) diasDiario++; });
+        let diasAnt = 0, diasPerAnt = 0; const rra = recortar(ra); cada(rra, d => { diasPerAnt++; const e = diarioDe(ymd(d)); if (e && (e.logre || e.agradezco || e.comoLlego || e.bloqueos || (e.habitosInneg && Object.keys(e.habitosInneg).length))) diasAnt++; });
+        const pctD = diasPeriodo ? Math.round(diasDiario * 100 / diasPeriodo) : null, pctDA = diasPerAnt ? Math.round(diasAnt * 100 / diasPerAnt) : null;
+        // prioridades
+        let diasConPrior = 0, diasOk = 0, priorHechas = 0, priorTot = 0;
+        cada(rr, d => { const f = ymd(d); const ps = prioridadesDelDia(f); if (!ps.length) return; diasConPrior++; const hrs = ps.reduce((s, a) => s + horasAct(a), 0); if (ps.length <= 3 && hrs <= 3.0001) diasOk++; priorTot += ps.length; priorHechas += ps.filter(a => a.completada).length; });
+        h += '<div class="stats-grid" style="margin-bottom:1.2rem;">' +
+            statCard(sa.pct == null ? '–' : sa.pct + '%', 'Actividades hechas (' + sa.hechas + ' de ' + sa.plan + ')', delta(sa.pct, saa.pct), 'linear-gradient(135deg,#4B168E,#6B2BB8)') +
+            statCard(pctH == null ? '–' : pctH + '%', 'Cumplimiento de hábitos', delta(pctH, pctHA), 'linear-gradient(135deg,#388e3c,#4caf50)') +
+            statCard(pctD == null ? '–' : pctD + '%', 'Días con Diario (' + diasDiario + ' de ' + diasPeriodo + ')', delta(pctD, pctDA), 'linear-gradient(135deg,#B8860B,#D4AC00)') +
+            statCard(diasConPrior ? diasOk + ' de ' + diasConPrior : '–', 'Días que cuidaste tu límite ⭐', diasConPrior ? 'Prioridades hechas: ' + priorHechas + ' de ' + priorTot : 'Marca ⭐ en tus prioridades', 'linear-gradient(135deg,#6B2BB8,#9C4DCC)') + '</div>';
+
+        // --- tus colores
+        const col = { verde: 0, naranja: 0, lima: 0, rosado: 0, celeste: 0 }; const hoyD = pd(hoyStr());
+        (appData.actividades || []).forEach(x => {
+            const f = (x.fecha || '').slice(0, 10); if (!f) return; const d = pd(f); if (d < rr.ini || d > rr.fin) return;
+            if (x.anulada) { if (x.motivoAnulacion === 'externo') col.celeste++; else col.rosado++; }
+            else if (x.completada && x.resultado === 'parcial') col.lima++;
+            else if (x.completada) { if (x.completadaTarde) col.naranja++; else col.verde++; }
+            else if (d < hoyD) col.rosado++;
+        });
+        const totC = col.verde + col.naranja + col.lima + col.rosado + col.celeste;
+        const defC = [['verde', '#43A047', 'Realizado a tiempo'], ['naranja', '#FFA726', 'Realizado tarde'], ['lima', '#CDDC39', 'Realizado, pero no 100% como quería'], ['rosado', '#F06292', 'No realizado'], ['celeste', '#26C6DA', 'No realizado por factores externos a mí']];
+        h += '<div class="task-item" style="margin-bottom:1rem;"><h3 style="color:var(--purple);margin-bottom:0.6rem;">🎨 Cómo te fue (tus colores)</h3>' + (totC ? defC.map(c => '<div style="display:flex;align-items:center;gap:8px;margin:0.3rem 0;font-size:0.88rem;"><span style="width:14px;height:14px;border-radius:4px;background:' + c[1] + ';flex:none;"></span><span style="flex:1;">' + c[2] + '</span><span style="min-width:80px;">' + barra(Math.round(col[c[0]] * 100 / totC), c[1]) + '</span><b style="width:70px;text-align:right;">' + col[c[0]] + ' (' + Math.round(col[c[0]] * 100 / totC) + '%)</b></div>').join('') + '<div style="font-size:0.76rem;color:#888;margin-top:0.4rem;">Las atrasadas sin marcar cuentan como "no realizado". Con el botón Anular marcas 🟪 no lo hice o 🟦 causas externas (estas últimas no restan a tu porcentaje).</div>' : '<p style="color:#888;">Sin actividades en este período.</p>') + '</div>';
+
+        // --- año: barras por mes
+        if (indModo === 'anio') {
+            const vA = [], vH = [], et = [];
+            for (let m = 0; m < 12; m++) {
+                const rm = rango('mes', new Date(r.ini.getFullYear(), m, 1)); et.push(MESES_C[m]);
+                if (pd(hoyStr()) < rm.ini) { vA.push(null); vH.push(null); continue; }
+                const s = statActividades(rm); vA.push(s.pct);
+                const fs = habs.map(x => statHabito(x, rm)).filter(q => q.esp > 0); vH.push(fs.length ? fs.reduce((t, q) => t + (q.pct || 0), 0) / fs.length : null);
+            }
+            h += '<div class="task-item" style="margin-bottom:1rem;"><h3 style="color:var(--purple);">📊 Mes a mes</h3><div style="font-size:0.85rem;color:#777;">Actividades hechas (%)</div>' + svgBarras(vA, et, 70, 100) + '<div style="font-size:0.85rem;color:#777;margin-top:0.6rem;">Cumplimiento de hábitos (%)</div>' + svgBarras(vH, et, 70, 100) + '</div>';
+        } else {
+            // --- mes: tira de días
+            let tira = '<div style="display:flex;flex-wrap:wrap;gap:4px;">';
+            cada(r, d => {
+                const f = ymd(d), futuro = d > pd(hoyStr()); let esp = 0, hec = 0;
+                habs.forEach(x => { if (!x.objetivoSemanal && habitoAplica(x, d)) { esp++; if (registroHabito(x, f).hecho) hec++; } });
+                const acts = (appData.actividades || []).filter(a => (a.fecha || '').slice(0, 10) === f), ah = acts.filter(a => a.completada).length;
+                const p = esp ? hec / esp : (acts.length ? ah / acts.length : null);
+                const col = futuro ? '#f2f2f2' : p == null ? '#e8e8e8' : p >= 0.8 ? '#4caf50' : p >= 0.5 ? '#D4AC00' : p > 0 ? '#ff9800' : '#ef9a9a';
+                tira += '<div title="' + f + (p != null ? ' · ' + Math.round(p * 100) + '%' : '') + '" style="width:34px;height:34px;border-radius:8px;background:' + col + ';display:flex;align-items:center;justify-content:center;font-size:0.72rem;color:' + (futuro ? '#bbb' : '#fff') + ';">' + d.getDate() + '</div>';
+            });
+            h += '<div class="task-item" style="margin-bottom:1rem;"><h3 style="color:var(--purple);">🔥 Tus días del mes</h3>' + tira + '</div><div style="font-size:0.75rem;color:#888;margin:-0.5rem 0 1rem;">Verde: 80% o más · Dorado: 50% o más · Naranja: algo · Rosado: nada · Gris: sin datos</div>';
+        }
+
+        // --- hábitos
+        h += '<div class="task-item" style="margin-bottom:1rem;"><h3 style="color:var(--purple);margin-bottom:0.6rem;">⚡ Tus hábitos</h3>';
+        if (!filas.length) h += '<p style="color:#888;">Sin hábitos con datos en este período.</p>';
+        else {
+            h += '<div style="overflow-x:auto;"><table style="width:100%;border-collapse:collapse;font-size:0.86rem;"><thead><tr style="text-align:left;color:#777;"><th style="padding:0.3rem;">Hábito</th><th>Cumplimiento</th><th>Antes</th><th>Racha</th><th>Mejor</th></tr></thead><tbody>';
+            filas.sort((a, b) => (b.s.pct || 0) - (a.s.pct || 0)).forEach(f => {
+                const col = f.s.pct >= 80 ? '#4caf50' : f.s.pct >= 50 ? '#D4AC00' : '#ef5350';
+                h += '<tr style="border-top:1px solid #eee;"><td style="padding:0.45rem 0.3rem;">' + esc(f.h.nombre) + (f.s.semanal ? '<div style="font-size:0.72rem;color:#999;">semanas cumplidas: ' + f.s.hec + ' de ' + f.s.esp + '</div>' : '<div style="font-size:0.72rem;color:#999;">' + f.s.hec + ' de ' + f.s.esp + ' días</div>') + '</td><td style="min-width:110px;"><div style="display:flex;align-items:center;gap:6px;">' + barra(f.s.pct, col) + '<b>' + f.s.pct + '%</b></div></td><td style="color:#888;">' + (f.sa.pct == null ? '–' : f.sa.pct + '%') + '</td><td>' + f.r.actual + ' ' + f.r.unidad + '</td><td>' + f.r.mejor + '</td></tr>';
+            });
+            h += '</tbody></table></div>';
+        }
+        h += '</div>';
+
+        // --- cantidades por semana (personas, km…)
+        const conCant = habs.filter(x => x.objetivoSemanal && x.objetivoSemanal.tipo === 'cantidad');
+        conCant.forEach(x => {
+            const vals = [], et = [];
+            const lunes0 = lunesDe(pd(hoyStr()));
+            for (let i = 7; i >= 0; i--) { const l = sumaDias(lunes0, -7 * i); vals.push(l < lunesDe(pd(x.fechaInicio)) ? null : progresoSemana(x, l).logrado); et.push(l.getDate() + '/' + (l.getMonth() + 1)); }
+            h += '<div class="task-item" style="margin-bottom:1rem;"><h3 style="color:var(--purple);">👥 ' + esc(x.nombre) + '</h3><div style="font-size:0.85rem;color:#777;">Últimas 8 semanas · meta: ' + x.objetivoSemanal.valor + ' ' + esc(x.objetivoSemanal.unidad || '') + ' por semana</div>' + svgBarras(vals, et, 70, Math.max(x.objetivoSemanal.valor, ...vals.map(v => v || 0))) + '</div>';
+        });
+
+        // --- metas
+        h += '<div class="task-item" style="margin-bottom:1rem;"><h3 style="color:var(--purple);margin-bottom:0.6rem;">🧭 Mis metas</h3>';
+        if (!appData.metas.length) h += '<p style="color:#888;">Crea tus metas en 🧭 Metas.</p>';
+        appData.metas.forEach(m => {
+            const p = progresoMeta(m);
+            h += '<div style="margin-bottom:0.8rem;"><div style="display:flex;justify-content:space-between;font-size:0.9rem;gap:0.5rem;"><span>' + (m.cumplida ? '🏆 ' : '') + esc(m.nombre) + '</span><b>' + (p == null ? 'sin datos' : Math.round(p * 100) + '%') + '</b></div>' + (p != null ? barra(Math.round(p * 100), '#D4AC00') : '') + sparkline(m.historial, 200, 34) +
+                ((!m.historial || !m.historial.length) && m.inicial != null ? '<div style="font-size:0.75rem;color:#E65100;">Aún sin registros: anota tu avance cada semana en 🧭 Metas.</div>' : '') + '</div>';
+        });
+        h += '</div>';
+
+        // --- energía vs avance
+        const grupos = { alta: [], media: [], baja: [] };
+        cada(rr, d => {
+            const f = ymd(d), e = diarioDe(f); if (!e) return; const c = claseEnergia(e.comoLlego); if (!c) return;
+            const acts = (appData.actividades || []).filter(a => (a.fecha || '').slice(0, 10) === f);
+            const inn = e.habitosInneg ? Object.values(e.habitosInneg).filter(Boolean).length : 0;
+            grupos[c].push({ a: acts.filter(a => a.completada).length, i: inn });
+        });
+        const totalE = grupos.alta.length + grupos.media.length + grupos.baja.length;
+        h += '<div class="task-item" style="margin-bottom:1rem;"><h3 style="color:var(--purple);">🔋 Energía y avance</h3>';
+        if (totalE < 5) h += '<p style="color:#888;font-size:0.9rem;">Con unos días más de Diario (cómo llegas cada día) te mostraré qué días rindes más. Llevas ' + totalE + '.</p>';
+        else {
+            const prom = a => a.length ? a.reduce((s, x) => s + x.a, 0) / a.length : null;
+            h += ['alta', 'media', 'baja'].map(k => { const p = prom(grupos[k]); return '<div style="display:flex;align-items:center;gap:8px;margin:0.3rem 0;font-size:0.88rem;"><span style="width:110px;">' + ({ alta: '⚡ Energía alta', media: '🙂 Normal', baja: '😴 Energía baja' })[k] + ' (' + grupos[k].length + ')</span>' + barra(p == null ? 0 : Math.min(100, p * 25), k === 'alta' ? '#4caf50' : k === 'media' ? '#D4AC00' : '#ef9a9a') + '<b>' + (p == null ? '–' : fmtNum(p)) + '</b></div>'; }).join('') + '<div style="font-size:0.78rem;color:#888;margin-top:0.3rem;">Promedio de actividades hechas por día según cómo llegaste. (Lo deduzco de las palabras de tu Diario.)</div>';
+        }
+        h += '</div>';
+
+        cont.innerHTML = h;
+    }
+    window.renderizarIndicadores = renderizarIndicadores;
+
+    // ===================================================================
+    //  ENGANCHES CON LA APP ORIGINAL
+    // ===================================================================
+    function enganchar() {
+        // registro de vistas
+        const mv = window.mostrarVista;
+        window.mostrarVista = function (v) {
+            mv.apply(this, arguments);
+            if (v === 'ideas') renderizarIdeas();
+            if (v === 'metas') renderizarMetas();
+            if (v === 'indicadores') renderizarIndicadores();
+        };
+        const rt = window.renderizarTodo;
+        window.renderizarTodo = function () {
+            asegurar();
+            const listo = (typeof usuarioActual === 'undefined' || !usuarioActual || (typeof nubeLeida !== 'undefined' && nubeLeida));
+            if (listo && generarTareasRepetitivas() > 0) guardarDatos();
+            rt.apply(this, arguments);
+            renderizarTareasRep();
+            ['ideas', 'metas', 'indicadores'].forEach(v => { const el = $(v); if (el && el.classList.contains('active')) ({ ideas: renderizarIdeas, metas: renderizarMetas, indicadores: renderizarIndicadores })[v](); });
+        };
+        // abrir formularios: llenar metas y campos nuevos
+        const aMA = window.abrirModalActividad;
+        window.abrirModalActividad = function (id) {
+            aMA.apply(this, arguments);
+            const a = id ? appData.actividades.find(x => x.id === id) : null;
+            window.poblarMetasChecks('actividadMetas', a ? a.metaIds : []);
+            const c = $('actividadPrioridadDia'); if (c) c.checked = !!(a && a.prioridadDia);
+            const rs = $('actividadResultado'); if (rs) rs.value = (a && a.resultado) || '';
+        };
+        const aMH = window.abrirModalHabito;
+        window.abrirModalHabito = function (id) {
+            aMH.apply(this, arguments);
+            const h = id ? appData.habitos.find(x => x.id === id) : null;
+            window.poblarMetasChecks('habitoMetas', h ? h.metaIds : []);
+            const os = h && h.objetivoSemanal;
+            $('habitoObjTipo').value = os ? os.tipo : ''; $('habitoObjValor').value = os ? os.valor : ''; $('habitoObjUnidad').value = os && os.unidad ? os.unidad : '';
+            window.habitoObjActualizar();
+        };
+        const aMP = window.abrirModalProyecto;
+        window.abrirModalProyecto = function (id) {
+            aMP.apply(this, arguments);
+            const p = id ? appData.proyectos.find(x => x.id === id) : null;
+            window.poblarMetasChecks('proyectoMetas', p ? p.metaIds : []);
+        };
+        // avisos de prioridades del día al guardar una actividad
+        const gA = window.guardarActividad;
+        window.guardarActividad = function (e) {
+            const marca = $('actividadPrioridadDia');
+            if (marca && marca.checked) {
+                const f = ($('actividadFecha').value || '').slice(0, 10);
+                if (f) {
+                    const id = $('actividadId').value ? parseInt($('actividadId').value) : null;
+                    const otras = prioridadesDelDia(f, id);
+                    const dur = duracionAHoras(parseFloat(String($('actividadDuracion').value).replace(',', '.')) || 0, $('actividadUnidad').value);
+                    const hrs = otras.reduce((s, a) => s + horasAct(a), 0) + dur;
+                    if (otras.length + 1 > 3 || hrs > 3.0001) {
+                        const msg = 'Con esta tendrías ' + (otras.length + 1) + ' prioridades ese día (' + textoHoras(hrs) + '). Tu regla es máximo 3 y 3 horas.\n\n¿Guardar igual?\n(Cancelar para moverla a otro día o quitar la ⭐)';
+                        if (!window.confirm(msg)) { e.preventDefault(); return; }
+                    }
+                }
+            }
+            return gA.apply(this, arguments);
+        };
+        // cerrar un formulario después de guardar: marcar idea como movida
+        let ultimoGuardado = 0;
+        const gD = window.guardarDatos;
+        window.guardarDatos = function () { ultimoGuardado = Date.now(); return gD.apply(this, arguments); };
+        const cM = window.cerrarModal;
+        window.cerrarModal = function (id) {
+            cM.apply(this, arguments);
+            if (ideaPendiente && ideaPendiente.modal === id) {
+                if (Date.now() - ultimoGuardado < 2000) {
+                    const quien = id === 'modalActividad' ? 'pendiente' : id === 'modalHabito' ? 'habito' : 'tarea';
+                    marcarIdeaProcesada(ideaPendiente.id, quien); ultimoGuardado = 0; gD.call(window); renderizarIdeas();
+                }
+                ideaPendiente = null;
+            }
+        };
+        // hábitos con cantidad ("¿cuántas personas hoy?")
+        const tHC = window.toggleHabitoCompletado, tHD = window.toggleHabitoCompletadoDash, tHI = window.toggleHabitoInneg;
+        const esCant = h => h && h.objetivoSemanal && h.objetivoSemanal.tipo === 'cantidad';
+        function toggleCant(orig) {
+            return function (id, f) {
+                const h = appData.habitos.find(x => x.id === id);
+                if (esCant(h)) {
+                    h.cantidades = h.cantidades || {};
+                    if (h.completados && h.completados[f]) delete h.cantidades[f];
+                    else { const n = pedirCantidad(h); if (n == null) return; h.cantidades[f] = n; if (!h.completados) h.completados = {}; h.completados[f] = false; }
+                }
+                return orig.apply(this, arguments);
+            };
+        }
+        window.toggleHabitoCompletado = toggleCant(tHC); window.toggleHabitoCompletadoDash = toggleCant(tHD);
+        window.toggleHabitoInneg = function (id, checked) {
+            const h = appData.habitos.find(x => x.id === id);
+            if (esCant(h) && checked) {
+                const n = pedirCantidad(h);
+                if (n == null) { const e = diarioDe(fechaDiarioActual); renderizarHabitosInnegociables(fechaDiarioActual, e); return; }
+                tHI.apply(this, arguments);
+                const e = diarioDe(fechaDiarioActual); if (e) { e.habitosCant = e.habitosCant || {}; e.habitosCant[id] = n; guardarDatos(); renderizarHabitosInnegociables(fechaDiarioActual, e); }
+                return;
+            }
+            if (esCant(h) && !checked) { const e = diarioDe(fechaDiarioActual); if (e && e.habitosCant) delete e.habitosCant[id]; }
+            return tHI.apply(this, arguments);
+        };
+        // tarjeta de prioridades en la Agenda del día
+        const rAD = window.renderizarAgendaDia;
+        window.renderizarAgendaDia = function (contenedor) {
+            rAD.apply(this, arguments);
+            const f = $('fechaAgenda') && $('fechaAgenda').value; if (!f) return;
+            const b = bannerPrioridades(f); if (b) contenedor.insertAdjacentHTML('afterbegin', b);
+        };
+    }
+    window.habitoObjActualizar = function () {
+        const t = $('habitoObjTipo').value;
+        $('habitoObjDetalle').style.display = t ? '' : 'none';
+        $('habitoObjUnidadGrupo').style.display = t === 'cantidad' ? '' : 'none';
+    };
+
+    // ===================================================================
+    //  ANULAR ACTIVIDADES
+    // ===================================================================
+    let anularId = null;
+    function crearModalAnular() {
+        if ($('modalAnular')) return;
+        const d = document.createElement('div'); d.id = 'modalAnular'; d.className = 'modal';
+        d.innerHTML = '<div class="modal-content"><div class="modal-header"><h2 class="modal-title">Anular actividad</h2><button class="close-btn" onclick="cerrarModal(\'modalAnular\')">&times;</button></div>' +
+            '<p id="anularNombre" style="font-weight:600;color:var(--purple);margin-bottom:0.8rem;"></p>' +
+            '<p style="font-size:0.88rem;color:#666;margin-bottom:0.8rem;">No quedará como hecha ni como pendiente. ¿Qué pasó?</p>' +
+            '<button class="btn btn-secondary" style="width:100%;margin-bottom:0.6rem;text-align:left;" onclick="confirmarAnular(\'no\')">🟪 No lo hice</button>' +
+            '<button class="btn btn-secondary" style="width:100%;margin-bottom:0.6rem;text-align:left;" onclick="confirmarAnular(\'externo\')">🟦 No lo hice por causas externas a mí<br><small style="color:#888;">(ej. se reagendó la sesión). No resta a tu porcentaje.</small></button>' +
+            '<input type="text" class="form-input" id="anularNota" placeholder="Nota (opcional): ej. la reagendamos para el jueves"></div>';
+        document.body.appendChild(d);
+    }
+    window.anularActividad = function (id) {
+        const a = appData.actividades.find(x => x.id === id); if (!a) return;
+        crearModalAnular(); anularId = id; $('anularNombre').textContent = a.nombre; $('anularNota').value = '';
+        abrirModal('modalAnular');
+    };
+    window.confirmarAnular = function (motivo) {
+        const a = appData.actividades.find(x => x.id === anularId); if (!a) return;
+        a.anulada = true; a.motivoAnulacion = motivo; a.notaAnulacion = ($('anularNota').value || '').trim(); a.anuladaEn = new Date().toISOString();
+        a.completada = false; guardarDatos(); cerrarModal('modalAnular'); renderizarTodo(); aviso('Actividad anulada');
+    };
+    window.restaurarActividad = function (id) {
+        const a = appData.actividades.find(x => x.id === id); if (!a) return;
+        delete a.anulada; delete a.motivoAnulacion; delete a.notaAnulacion; delete a.anuladaEn; guardarDatos(); renderizarTodo();
+    };
+    // ===================================================================
+    //  ¿CÓMO TE FUE? al completar
+    // ===================================================================
+    let completarPend = null;
+    function crearModalComo() {
+        if ($('modalComo')) return;
+        const d = document.createElement('div'); d.id = 'modalComo'; d.className = 'modal';
+        d.innerHTML = '<div class="modal-content"><div class="modal-header"><h2 class="modal-title">¿Cómo te fue?</h2><button class="close-btn" onclick="cerrarModal(\'modalComo\')">&times;</button></div>' +
+            '<p id="comoNombre" style="font-weight:600;color:var(--purple);margin-bottom:0.8rem;"></p>' +
+            '<button class="btn btn-secondary" style="width:100%;margin-bottom:0.6rem;text-align:left;" onclick="confirmarComo(\'tiempo\')">🟩 La hice a tiempo</button>' +
+            '<button class="btn btn-secondary" style="width:100%;margin-bottom:0.6rem;text-align:left;" onclick="confirmarComo(\'tarde\')">🟧 La hice tarde</button>' +
+            '<button class="btn btn-secondary" style="width:100%;margin-bottom:0.6rem;text-align:left;" onclick="confirmarComo(\'parcial\')">🟨 La hice, pero no 100% como quería</button>' +
+            '<p style="font-size:0.8rem;color:#888;">Así no importa si la marcas más tarde en el celular.</p></div>';
+        document.body.appendChild(d);
+    }
+    window.confirmarComo = function (como) {
+        const p = completarPend; if (!p) return; completarPend = null; cerrarModal('modalComo');
+        p.orig.call(window, p.id);
+        const a = appData.actividades.find(x => x.id === p.id); if (!a) return;
+        a.resultado = como === 'parcial' ? 'parcial' : '';
+        if (como === 'tiempo' || como === 'parcial') { a.completadaTarde = false; a.diasAtraso = 0; }
+        if (como === 'tarde') { a.completadaTarde = true; if (!a.diasAtraso) a.diasAtraso = 0.5; }
+        a.como = como; guardarDatos(); renderizarTodo();
+    };
+    function preguntarComo(orig) {
+        return function (id) {
+            const a = appData.actividades.find(x => x.id === id);
+            if (!a || a.completada || a.anulada) return orig.apply(this, arguments);
+            crearModalComo(); completarPend = { id, orig }; $('comoNombre').textContent = a.nombre; abrirModal('modalComo');
+        };
+    }
+    function decorarAnulables() {
+        document.querySelectorAll('button[onclick*="toggleCompletada("]').forEach(b => {
+            if (b.dataset.m27) return;
+            const mm = /toggleCompletada\((\d+)\)/.exec(b.getAttribute('onclick')); if (!mm) return;
+            const id = parseInt(mm[1]); const a = (appData.actividades || []).find(x => x.id === id); if (!a) return;
+            b.dataset.m27 = '1';
+            if (a.completada && a.resultado === 'parcial') { const c0 = b.closest('.task-item, .week-task-mini'); if (c0) { const t0 = document.createElement('div'); t0.style.cssText = 'font-size:0.75rem;margin-top:0.3rem;color:#9E9D24;font-weight:600;'; t0.textContent = '🟨 Hecha, pero no 100% como quería'; c0.appendChild(t0); } }
+            const card = b.closest('.task-item, .week-task-mini');
+            const chico = b.style && b.style.cssText && b.style.cssText.indexOf('border:none') >= 0;
+            const nb = document.createElement('button'); nb.type = 'button';
+            nb.className = chico ? '' : 'btn btn-small btn-secondary';
+            if (chico) nb.style.cssText = 'border:none;background:#9e9e9e;color:white;border-radius:5px;padding:3px 8px;font-size:0.72rem;cursor:pointer;margin-left:4px;';
+            if (a.anulada) {
+                nb.textContent = '↩ Restaurar'; nb.setAttribute('onclick', 'event.stopPropagation(); restaurarActividad(' + id + ')');
+                b.style.display = 'none';
+                if (card) {
+                    card.style.opacity = '0.6'; card.classList.remove('atrasada');
+                    const tag = document.createElement('div'); tag.style.cssText = 'font-size:0.75rem;margin-top:0.3rem;color:' + (a.motivoAnulacion === 'externo' ? '#00838F' : '#AD1457') + ';font-weight:600;';
+                    tag.textContent = (a.motivoAnulacion === 'externo' ? '🟦 Anulada: causas externas' : '🟪 Anulada: no la hice') + (a.notaAnulacion ? ' · ' + a.notaAnulacion : '');
+                    card.appendChild(tag);
+                }
+            } else { nb.textContent = '✕ Anular'; nb.setAttribute('onclick', 'event.stopPropagation(); anularActividad(' + id + ')'); }
+            b.insertAdjacentElement('afterend', nb);
+        });
+    }
+    function observarAnulables() {
+        let t = null; const ob = new MutationObserver(() => { clearTimeout(t); t = setTimeout(() => { ob.disconnect(); try { decorarAnulables(); } finally { ob.observe(document.body, { childList: true, subtree: true }); } }, 60); });
+        ob.observe(document.body, { childList: true, subtree: true }); decorarAnulables();
+    }
+
+    function iniciar() {
+        asegurar(); enganchar();
+        const aea = window.actividadEstaAtrasada; window.actividadEstaAtrasada = function (a) { return a && a.anulada ? false : aea.apply(this, arguments); };
+        window.toggleCompletada = preguntarComo(window.toggleCompletada);
+        window.toggleCompletadaSemana = preguntarComo(window.toggleCompletadaSemana);
+        observarAnulables();
+        const nuevas = generarTareasRepetitivas();
+        if (nuevas > 0 && (typeof usuarioActual === 'undefined' || !usuarioActual)) guardarDatos();
+        try { renderizarTodo(); } catch (e) { console.error(e); }
+    }
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => setTimeout(iniciar, 0)); else setTimeout(iniciar, 0);
+})();
+
+</script>
 </body>
 </html>
