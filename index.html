@@ -1508,6 +1508,19 @@
                 </div>
 
                 <div class="form-group">
+                    <label class="form-label">Meta de la semana (opcional)</label>
+                    <select class="form-select" id="actObjTipo" onchange="objActualizar('act')">
+                        <option value="">No</option>
+                        <option value="veces">Hacerla N veces en la semana</option>
+                        <option value="cantidad">Llegar a una cantidad en la semana (ej. 25 personas)</option>
+                    </select>
+                    <div id="actObjDetalle" style="display:none; margin-top:0.5rem;">
+                        <input type="number" step="any" min="1" class="form-input" id="actObjValor" placeholder="¿Cuántas?" inputmode="decimal">
+                        <div id="actObjUnidadGrupo" style="display:none; margin-top:0.4rem;"><input type="text" class="form-input" id="actObjUnidad" placeholder="¿De qué? (personas, km…)"></div>
+                    </div>
+                </div>
+
+                <div class="form-group">
                     <label class="form-label">Limitación (en mis propias palabras)</label>
                     <textarea class="form-textarea" id="actividadLimitacion" style="min-height:60px;"></textarea>
                 </div>
@@ -1693,6 +1706,12 @@
                     <div id="habitoMetas"></div>
                 </div>
 
+                <div class="form-group">
+                    <label style="display:flex; align-items:center; gap:0.5rem; cursor:pointer; font-size:0.95rem;">
+                        <input type="checkbox" id="habitoPrioridadDia"> ⭐ Es una de mis prioridades del día
+                    </label>
+                </div>
+
                 <button type="submit" class="btn btn-primary">Guardar</button>
             </form>
         </div>
@@ -1752,6 +1771,25 @@
                     <div style="display:flex;gap:1.5rem;margin-top:0.25rem;"><label style="display:flex;align-items:center;gap:0.5rem;"><input type="radio" name="trTipo" value="laboral" checked> 💼 Laboral</label><label style="display:flex;align-items:center;gap:0.5rem;"><input type="radio" name="trTipo" value="recreativa"> 🎨 Recreativa</label></div></div>
                 <div class="form-group"><label class="form-label">Proyecto (opcional)</label><select class="form-select" id="trProyecto"></select></div>
                 <div class="form-group"><label class="form-label">Aporta a mis metas (opcional)</label><div id="trMetas"></div></div>
+                <div class="form-group">
+                    <label class="form-label">Meta de la semana (opcional)</label>
+                    <select class="form-select" id="trObjTipo" onchange="objActualizar('tr')">
+                        <option value="">No</option>
+                        <option value="veces">Hacerla N veces en la semana</option>
+                        <option value="cantidad">Llegar a una cantidad en la semana (ej. 25 personas)</option>
+                    </select>
+                    <div id="trObjDetalle" style="display:none; margin-top:0.5rem;">
+                        <input type="number" step="any" min="1" class="form-input" id="trObjValor" placeholder="¿Cuántas?" inputmode="decimal">
+                        <div id="trObjUnidadGrupo" style="display:none; margin-top:0.4rem;"><input type="text" class="form-input" id="trObjUnidad" placeholder="¿De qué? (personas, km…)"></div>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label style="display:flex; align-items:center; gap:0.5rem; cursor:pointer; font-size:0.95rem;">
+                        <input type="checkbox" id="trPrioridadDia"> ⭐ Es una de mis prioridades del día
+                    </label>
+                </div>
+
                 <div id="trError" style="display:none;background:#FFF3E0;color:#E65100;border-radius:8px;padding:0.6rem;margin-bottom:0.8rem;font-size:0.88rem;"></div>
                 <button type="submit" class="btn btn-primary">Guardar</button>
             </form>
@@ -2888,6 +2926,7 @@
                 subtareas: [...subtareasTemp],
                 metaIds: (typeof leerMetasChecks === 'function' ? leerMetasChecks('actividadMetas') : []),
                 prioridadDia: !!(document.getElementById('actividadPrioridadDia') && document.getElementById('actividadPrioridadDia').checked),
+                objetivoSemanal: (typeof leerObj === 'function' ? leerObj('act') : undefined),
                 resultado: (document.getElementById('actividadResultado') ? document.getElementById('actividadResultado').value : ''),
                 completada: id ? (appData.actividades.find(a => a.id === parseInt(id))?.completada || false) : false,
                 origenPlanificador: id ? !!(appData.actividades.find(a => a.id === parseInt(id))?.origenPlanificador) : false,
@@ -3135,6 +3174,7 @@
             };
 
             habito.metaIds = leerMetasChecks('habitoMetas');
+            habito.prioridadDia = !!document.getElementById('habitoPrioridadDia').checked;
             const objTipo = document.getElementById('habitoObjTipo').value;
             if (objTipo) {
                 habito.objetivoSemanal = { tipo: objTipo, valor: parseFloat(String(document.getElementById('habitoObjValor').value).replace(',', '.')) || 1 };
@@ -8361,7 +8401,8 @@
                     id: nuevoId() + nuevas, area: '', tipo: t.tipo || 'laboral', color: null, fecha: f + 'T' + hora, creado: new Date().toISOString(),
                     nombre: t.nombre + ' – ' + nombrePeriodo(t, f), unidad: t.unidad || 'min', metaIds: [...(t.metaIds || [])], creencia: '',
                     duracion: t.duracion || 30, necesito: '', ritualId: t.ritualId || null, prioridad: 'media', subtareas: [], completada: false, limitacion: '',
-                    proyectoId: t.proyectoId || null, tareaRepId: t.id, periodoClave: f, origenPlanificador: false
+                    proyectoId: t.proyectoId || null, tareaRepId: t.id, periodoClave: f, origenPlanificador: false,
+                    prioridadDia: !!t.prioridadDia, objetivoSemanal: t.objetivoSemanal ? Object.assign({}, t.objetivoSemanal) : undefined, avances: t.objetivoSemanal ? [] : undefined
                 });
                 t.periodosGenerados.push(f); nuevas++;
             });
@@ -8415,6 +8456,7 @@
         sel.value = t && t.proyectoId ? t.proyectoId : '';
         window.poblarMetasChecks('trMetas', t ? t.metaIds : []);
         $('tituloModalTareaRep').textContent = t ? 'Editar tarea repetitiva' : 'Nueva tarea repetitiva'; $('trError').style.display = 'none';
+        ponerObj('tr', t && t.objetivoSemanal); $('trPrioridadDia').checked = !!(t && t.prioridadDia);
         window.trActualizarFrecuencia(); abrirModal('modalTareaRep');
     };
     window.guardarTareaRep = function (e) {
@@ -8437,7 +8479,8 @@
         const datos = {
             nombre, frecuencia, diasSemana, hora: $('trHora').value, duracion: dur, unidad: $('trUnidad').value, fechaInicio, tareaDesde: desde,
             periodoAnterior: $('trPeriodoAnterior').checked, tipo: (document.querySelector('input[name="trTipo"]:checked') || {}).value || 'laboral', modo: 'agendado', clase: 'tarea',
-            proyectoId: $('trProyecto').value ? parseInt($('trProyecto').value) : null, metaIds: window.leerMetasChecks('trMetas')
+            proyectoId: $('trProyecto').value ? parseInt($('trProyecto').value) : null, metaIds: window.leerMetasChecks('trMetas'),
+            objetivoSemanal: frecuencia === 'semanal' ? window.leerObj('tr') : undefined, prioridadDia: $('trPrioridadDia').checked
         };
         if (id) { Object.assign(appData.tareasRep.find(x => x.id === id), datos); }
         else appData.tareasRep.push(Object.assign({ id: nuevoId(), recordatorio: false, horaRecordatorio: '', ritualId: null, completados: {}, periodosGenerados: [], creado: new Date().toISOString() }, datos));
@@ -8448,7 +8491,15 @@
     //  PRIORIDADES DEL DÍA (máx. 3 y 3 horas)
     // ===================================================================
     function prioridadesDelDia(fechaStr, excluirId) {
-        return (appData.actividades || []).filter(a => a.prioridadDia && !a.anulada && (a.fecha || '').slice(0, 10) === fechaStr && a.id !== excluirId);
+        const acts = (appData.actividades || []).filter(a => a.prioridadDia && !a.anulada && (a.fecha || '').slice(0, 10) === fechaStr && a.id !== excluirId);
+        const d = pd(fechaStr);
+        (appData.habitos || []).forEach(h => {
+            if (!h.prioridadDia || !habitoActivoEn(h, d)) return;
+            const r = registroHabito(h, fechaStr);
+            if (h.objetivoSemanal ? !r.hecho : !habitoAplica(h, d)) return;
+            acts.push({ id: 'h' + h.id, nombre: h.nombre, duracion: h.duracion, unidad: h.unidad, completada: r.hecho, fecha: fechaStr, prioridadDia: true, esHabito: true });
+        });
+        return acts;
     }
     function horasAct(a) { return duracionAHoras(a.duracion || 0, a.unidad || 'h'); }
     function textoHoras(h) { const m = Math.round(h * 60); return Math.floor(m / 60) + ' h' + (m % 60 ? ' ' + (m % 60) + ' min' : ''); }
@@ -8732,6 +8783,80 @@
     window.renderizarIndicadores = renderizarIndicadores;
 
     // ===================================================================
+    //  META SEMANAL (formularios + panel)
+    // ===================================================================
+    window.objActualizar = function (p) {
+        const t = $(p + 'ObjTipo').value;
+        $(p + 'ObjDetalle').style.display = t ? '' : 'none';
+        $(p + 'ObjUnidadGrupo').style.display = t === 'cantidad' ? '' : 'none';
+    };
+    window.leerObj = function (p) {
+        const t = $(p + 'ObjTipo') && $(p + 'ObjTipo').value; if (!t) return undefined;
+        const o = { tipo: t, valor: parseFloat(String($(p + 'ObjValor').value).replace(',', '.')) || 1 };
+        if (t === 'cantidad') o.unidad = $(p + 'ObjUnidad').value.trim();
+        return o;
+    };
+    function ponerObj(p, os) {
+        $(p + 'ObjTipo').value = os ? os.tipo : ''; $(p + 'ObjValor').value = os ? os.valor : ''; $(p + 'ObjUnidad').value = os && os.unidad ? os.unidad : '';
+        window.objActualizar(p);
+    }
+    function totalAvance(a) { return (a.avances || []).reduce((s, x) => s + (Number(x.n) || 0), 0); }
+    function semanaActividades(lunes) {
+        return (appData.actividades || []).filter(a => a.objetivoSemanal && !a.anulada && a.fecha && lunesDe(pd(a.fecha.slice(0, 10))).getTime() === lunes.getTime());
+    }
+    window.semanaActAdd = function (id, f) {
+        const a = appData.actividades.find(x => x.id === id); if (!a) return;
+        let n = 1;
+        if (a.objetivoSemanal.tipo === 'cantidad') { const r = window.prompt('¿Cuántas ' + (a.objetivoSemanal.unidad || 'unidades') + '? (' + a.nombre + ')', '1'); if (r === null) return; n = parseFloat(String(r).replace(',', '.')); if (!(n > 0)) return; }
+        a.avances = a.avances || []; a.avances.push({ f, n });
+        if (totalAvance(a) >= a.objetivoSemanal.valor && !a.completada) { registrarCompletada(a, true); a.completadaTarde = false; a.diasAtraso = 0; a.como = 'tiempo'; }
+        guardarDatos(); renderizarTodo();
+    };
+    window.semanaActUndo = function (id) {
+        const a = appData.actividades.find(x => x.id === id); if (!a || !(a.avances || []).length) return;
+        a.avances.pop();
+        if (totalAvance(a) < a.objetivoSemanal.valor && a.completada) registrarCompletada(a, false);
+        guardarDatos(); renderizarTodo();
+    };
+    window.semanaHabAdd = function (id, f) {
+        const h = appData.habitos.find(x => x.id === id); if (!h) return;
+        h.completados = h.completados || {};
+        const e = diarioDe(f);
+        if (h.objetivoSemanal.tipo === 'cantidad') {
+            const n = pedirCantidad(h); if (n == null) return;
+            h.cantidades = h.cantidades || {}; h.cantidades[f] = (Number(h.cantidades[f]) || 0) + n;
+            if (e && h.modo === 'innegociable') { e.habitosCant = e.habitosCant || {}; e.habitosCant[id] = h.cantidades[f]; }
+            h.completados[f] = true;
+        } else { h.completados[f] = true; }
+        if (e && h.modo === 'innegociable') { e.habitosInneg = e.habitosInneg || {}; e.habitosInneg[id] = true; }
+        guardarDatos(); renderizarTodo();
+    };
+    window.semanaHabUndo = function (id, f) {
+        const h = appData.habitos.find(x => x.id === id); if (!h) return;
+        if (h.completados) delete h.completados[f]; if (h.cantidades) delete h.cantidades[f];
+        const e = diarioDe(f); if (e) { if (e.habitosInneg) delete e.habitosInneg[id]; if (e.habitosCant) delete e.habitosCant[id]; }
+        guardarDatos(); renderizarTodo();
+    };
+    function panelSemanal(fechaStr) {
+        const lunes = lunesDe(pd(fechaStr)), dom = sumaDias(lunes, 6); const filas = [];
+        (appData.habitos || []).forEach(h => {
+            if (!h.objetivoSemanal || pd(h.fechaInicio || '2000-01-01') > dom || (h.fechaFin && pd(h.fechaFin) < lunes)) return;
+            const p = progresoSemana(h, lunes), r = registroHabito(h, fechaStr), can = h.objetivoSemanal.tipo === 'cantidad';
+            filas.push({ titulo: '⚡ ' + h.nombre, p, u: can ? (h.objetivoSemanal.unidad || '') : (p.meta === 1 ? 'vez' : 'veces'),
+                btn: '<button class="btn btn-primary btn-small" onclick="semanaHabAdd(' + h.id + ',\'' + fechaStr + '\')">' + (can ? '＋ Sumar' : (r.hecho ? '＋ Otra' : '✓ Hoy')) + '</button>' + (r.hecho ? ' <button class="btn btn-secondary btn-small" onclick="semanaHabUndo(' + h.id + ',\'' + fechaStr + '\')">↩ Quitar hoy</button>' : '') });
+        });
+        semanaActividades(lunes).forEach(a => {
+            const os = a.objetivoSemanal, lg = totalAvance(a), can = os.tipo === 'cantidad';
+            filas.push({ titulo: '📌 ' + a.nombre, p: { logrado: lg, meta: os.valor, ok: lg >= os.valor }, u: can ? (os.unidad || '') : (os.valor === 1 ? 'vez' : 'veces'),
+                btn: (a.completada ? '' : '<button class="btn btn-primary btn-small" onclick="semanaActAdd(' + a.id + ',\'' + fechaStr + '\')">' + (can ? '＋ Sumar' : '✓ Hice una') + '</button> ') + ((a.avances || []).length ? '<button class="btn btn-secondary btn-small" onclick="semanaActUndo(' + a.id + ')">↩ Deshacer</button>' : '') });
+        });
+        if (!filas.length) return '';
+        return '<div style="background:#F3E9FB;border-radius:12px;padding:0.7rem 0.9rem;margin-bottom:0.9rem;"><div style="font-weight:700;color:#4B168E;margin-bottom:0.4rem;">🎯 Mis metas de la semana</div>' +
+            filas.map(f => '<div style="padding:0.4rem 0;border-top:1px solid rgba(75,22,142,0.12);"><div style="font-size:0.9rem;">' + esc(f.titulo) + ' <b>' + fmtNum(f.p.logrado) + ' de ' + fmtNum(f.p.meta) + ' ' + esc(f.u) + '</b>' + (f.p.ok ? ' ✅' : '') + '</div>' +
+                '<div style="background:#fff;border-radius:6px;height:8px;overflow:hidden;margin:0.3rem 0;"><div style="height:100%;width:' + Math.min(100, Math.round(f.p.logrado * 100 / f.p.meta)) + '%;background:' + (f.p.ok ? '#43A047' : '#4B168E') + ';"></div></div>' + f.btn + '</div>').join('') + '</div>';
+    }
+
+    // ===================================================================
     //  ENGANCHES CON LA APP ORIGINAL
     // ===================================================================
     function enganchar() {
@@ -8759,6 +8884,7 @@
             const a = id ? appData.actividades.find(x => x.id === id) : null;
             window.poblarMetasChecks('actividadMetas', a ? a.metaIds : []);
             const c = $('actividadPrioridadDia'); if (c) c.checked = !!(a && a.prioridadDia);
+            ponerObj('act', a && a.objetivoSemanal);
             const rs = $('actividadResultado'); if (rs) rs.value = (a && a.resultado) || '';
         };
         const aMH = window.abrirModalHabito;
@@ -8769,6 +8895,7 @@
             const os = h && h.objetivoSemanal;
             $('habitoObjTipo').value = os ? os.tipo : ''; $('habitoObjValor').value = os ? os.valor : ''; $('habitoObjUnidad').value = os && os.unidad ? os.unidad : '';
             window.habitoObjActualizar();
+            $('habitoPrioridadDia').checked = !!(h && h.prioridadDia);
         };
         const aMP = window.abrirModalProyecto;
         window.abrirModalProyecto = function (id) {
@@ -8842,7 +8969,7 @@
         window.renderizarAgendaDia = function (contenedor) {
             rAD.apply(this, arguments);
             const f = $('fechaAgenda') && $('fechaAgenda').value; if (!f) return;
-            const b = bannerPrioridades(f); if (b) contenedor.insertAdjacentHTML('afterbegin', b);
+            const b = bannerPrioridades(f) + panelSemanal(f); if (b) contenedor.insertAdjacentHTML('afterbegin', b);
         };
     }
     window.habitoObjActualizar = function () {
@@ -8943,7 +9070,12 @@
 
     function iniciar() {
         asegurar(); enganchar();
-        const aea = window.actividadEstaAtrasada; window.actividadEstaAtrasada = function (a) { return a && a.anulada ? false : aea.apply(this, arguments); };
+        const aea = window.actividadEstaAtrasada;
+        window.actividadEstaAtrasada = function (a) {
+            if (a && a.anulada) return false;
+            if (a && a.objetivoSemanal && a.fecha && !a.completada) return pd(a.fecha.slice(0, 10)) < lunesDe(pd(hoyStr())) ? aea.apply(this, arguments) : false;
+            return aea.apply(this, arguments);
+        };
         window.toggleCompletada = preguntarComo(window.toggleCompletada);
         window.toggleCompletadaSemana = preguntarComo(window.toggleCompletadaSemana);
         observarAnulables();
